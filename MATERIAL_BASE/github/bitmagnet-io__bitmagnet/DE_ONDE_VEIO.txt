@@ -1,0 +1,4 @@
+Origem: https://github.com/bitmagnet-io/bitmagnet
+Licença: MIT
+Baixado em: 17/11/2026 18:55 (zip do GitHub, sem executar nada)
+A self-hosted BitTorrent indexer, DHT crawler, content classifier and torrent search engine with web UI, GraphQL API and Servarr stack integration.
