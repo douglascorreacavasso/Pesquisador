@@ -1,16 +1,22 @@
-# Dados locais e material gerado (não altera arquivos já rastreados).
-/PROGRAMA_V1/DADOS/
-/V3_AMPLIACAO/tor_dados/
-/V3_AMPLIACAO/saidas/
-/capturas/locais/
-/logs/
-/dist/
-/build/
-__pycache__/
-*.py[cod]
+
+# --- pastas que nÃ£o devem subir (adicionado pelo Spark, 13/12/2026) ---
 .venv/
-.env
-.env.local
-*.sqlite-wal
-*.sqlite-shm
+.venv*/
+venv/
+env/
+node_modules/
+dist/
+build/
+.next/
+__pycache__/
+*.pyc
+MATERIAL_BASE/
+archives/
+*.rar
+*.7z
+*.iso
+*.log
 *.tmp
+Thumbs.db
+desktop.ini
+# --- fim do bloco ---
