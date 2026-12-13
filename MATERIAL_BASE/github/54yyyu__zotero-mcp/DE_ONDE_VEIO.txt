@@ -1,0 +1,4 @@
+Origem: https://github.com/54yyyu/zotero-mcp
+Licença: MIT
+Baixado em: 17/11/2026 18:55 (zip do GitHub, sem executar nada)
+Zotero MCP: Connects your Zotero research library with Claude and other AI assistants via the Model Context Protocol to discuss papers, get summaries, analyze c
