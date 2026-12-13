@@ -1,0 +1,124 @@
+/* moldura.css — janela comum das telas V2
+   Substitui a moldura que vinha de ../../_COMUM/_MOLDURA_WINDOWS (pasta que não existe no repositório).
+   Mesmo arquivo nos projetos irmãos (CMP, Pesquisador, OS - OLHA SONAR, S3D, Feitiço Guiado).
+   Paleta neutra: cada projeto pinta por cima com o próprio css (cmp.css, estilo.css...). */
+
+:root{
+  --mol-fundo:#0b0f16; --mol-fundo2:#141a24; --mol-linha:rgba(255,255,255,.14);
+  --mol-linha2:rgba(255,255,255,.08); --mol-texto:#e9eef6; --mol-fraco:#9aabc0;
+  --mol-vidro:rgba(255,255,255,.06); --mol-vidro2:rgba(255,255,255,.10);
+  --mol-sombra:0 18px 48px rgba(0,0,0,.45);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  min-height:100dvh; background:linear-gradient(160deg,var(--mol-fundo) 0%,var(--mol-fundo2) 100%);
+  color:var(--mol-texto); font:14px/1.45 'Segoe UI',system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased; overscroll-behavior:none;
+}
+a{color:inherit}
+
+/* janela */
+.janela{
+  max-width:1280px; margin:18px auto; background:rgba(10,14,20,.72);
+  border:1px solid var(--mol-linha); border-radius:14px; box-shadow:var(--mol-sombra);
+  overflow:hidden; display:flex; flex-direction:column; min-height:0;
+}
+.titulo{
+  display:flex; align-items:center; gap:10px; padding:8px 12px;
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
+  border-bottom:1px solid var(--mol-linha); font-size:13px; letter-spacing:.02em;
+  padding-top:max(8px,env(safe-area-inset-top));
+}
+.titulo .app{width:18px;height:18px;flex:none;display:inline-grid;place-items:center;opacity:.9}
+.titulo .app svg{width:16px;height:16px;stroke:currentColor}
+.ctrl{margin-left:auto;display:flex;gap:6px;color:var(--mol-fraco)}
+.ctrl span{
+  width:26px;height:22px;display:grid;place-items:center;border-radius:6px;
+  background:var(--mol-vidro);border:1px solid var(--mol-linha2);font-size:11px;line-height:1
+}
+
+/* fita de abas */
+.fita{
+  display:flex; align-items:center; gap:6px; padding:8px 10px; overflow-x:auto;
+  border-bottom:1px solid var(--mol-linha); background:rgba(255,255,255,.03);
+  scrollbar-width:thin; -webkit-overflow-scrolling:touch;
+}
+.fita::-webkit-scrollbar{height:6px}
+.fita::-webkit-scrollbar-thumb{background:var(--mol-linha);border-radius:99px}
+.fita .sep{width:1px;height:22px;background:var(--mol-linha);margin:0 4px;flex:none}
+.fita .b{
+  display:inline-flex; align-items:center; gap:6px; padding:8px 12px; min-height:36px;
+  border-radius:9px; border:1px solid transparent; text-decoration:none; white-space:nowrap;
+  color:var(--mol-texto); background:transparent; font-size:13px; flex:none;
+}
+.fita .b:hover{background:var(--mol-vidro);border-color:var(--mol-linha2)}
+.fita .b.on{background:var(--mol-vidro2);border-color:var(--mol-linha)}
+.fita .b svg{width:15px;height:15px;stroke:currentColor;opacity:.9}
+.fita .ensaio{color:#f0c77a;text-decoration:none;padding:6px 10px;border-radius:9px;white-space:nowrap;flex:none}
+
+/* corpo */
+.corpo{
+  display:grid; gap:12px; padding:12px; min-height:0; flex:1;
+  grid-template-columns:1fr;
+}
+.corpo > *{min-width:0}
+
+/* painéis */
+.vidro{
+  background:linear-gradient(180deg,var(--mol-vidro),rgba(255,255,255,.03));
+  border:1px solid var(--mol-linha2); border-radius:12px;
+  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+}
+.painel{padding:12px; min-width:0}
+.col{display:flex; flex-direction:column; gap:10px; min-height:0}
+.barra-lateral{
+  display:flex; flex-direction:column; gap:8px; padding:10px 8px;
+  border-right:1px solid var(--mol-linha2); min-width:0;
+}
+.lat-tit{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mol-fraco);padding:4px 6px}
+
+/* peças pequenas que as telas usam */
+.card{background:var(--mol-vidro);border:1px solid var(--mol-linha2);border-radius:10px;padding:10px}
+.linha{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:11.5px;border:1px solid var(--mol-linha2);background:var(--mol-vidro)}
+.chip.ok{color:#8fe0b4;border-color:rgba(143,224,180,.35)}
+.chip.av{color:#f0c77a;border-color:rgba(240,199,122,.35)}
+.campo{display:flex;flex-direction:column;gap:4px;min-width:0}
+.inp,.campo input,.campo select,.campo textarea{
+  width:100%;min-width:0;padding:8px 10px;border-radius:9px;
+  background:rgba(0,0,0,.28);border:1px solid var(--mol-linha);color:var(--mol-texto);font:inherit;
+}
+.inp:focus,.campo input:focus,.campo select:focus,.campo textarea:focus{
+  outline:2px solid #7c8cff;outline-offset:1px;border-color:transparent
+}
+.mini{font-size:11.5px;color:var(--mol-fraco)}
+.mini.sub{opacity:.85}
+.sm{font-size:12.5px}
+.peq{font-size:11.5px}
+.cont{overflow:auto;min-height:0}
+.b{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:9px;border:1px solid var(--mol-linha2);background:var(--mol-vidro);text-decoration:none;color:inherit;font-size:13px}
+.b:hover{background:var(--mol-vidro2)}
+.b.on{background:var(--mol-vidro2);border-color:var(--mol-linha)}
+.ferr{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;border:1px dashed var(--mol-linha2)}
+.rd{border-radius:50%;overflow:hidden}
+button{font:inherit;color:inherit}
+
+/* ---- celular: uma coluna, nada rola para o lado ---- */
+@media (max-width:720px){
+  .janela{margin:0;border-radius:0;border-left:0;border-right:0;min-height:100dvh}
+  .corpo{grid-template-columns:1fr !important;padding:10px}
+  .barra-lateral{display:none}
+  .fita{padding:8px;gap:4px}
+  .fita .b{min-height:44px;padding:10px 12px}
+  .ctrl{display:none}
+  body{overflow-x:hidden}
+  img,svg,video,canvas,table{max-width:100%}
+  .inp,.campo input,.campo select,.campo textarea{font-size:16px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+}
+:focus-visible{outline:2px solid #7c8cff;outline-offset:2px}
