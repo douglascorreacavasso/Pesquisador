@@ -490,8 +490,11 @@ class Pesquisador(Programa):
             raise ValueError('download não encontrado')
         if x['risco'] == 'alto' and not d.get('mesmo_assim'):
             raise ValueError('risco ALTO: este arquivo não é liberado sem confirmar "liberar mesmo assim"')
-        destino = QU.liberar(x['arquivo'], os.path.join(self.dados, 'downloads_liberados' if not d.get('aula') else 'aula_quarentena'),
-                             x.get('titulo') or x['sha256'][:12], x['extensao'] or '.bin')
+        from pq.liberacao import copiar_verificado
+        origem = os.path.join(self.dados, 'aula_quarentena' if d.get('aula') else 'quarentena')
+        destino = copiar_verificado(x['arquivo'], origem,
+                                    os.path.join(self.dados, 'downloads_liberados' if not d.get('aula') else 'aula_quarentena'),
+                                    x.get('titulo') or x['sha256'][:12], x['extensao'] or '.bin', x['sha256'])
         bd.atualizar('downloads', x['id'], {'estado': 'liberado', 'liberado_em': agora()})
         return {'arquivo': destino}
 
