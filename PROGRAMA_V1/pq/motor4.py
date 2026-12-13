@@ -5,7 +5,7 @@ Acrescenta ao motor V3 (que continua intacto em V3_AMPLIACAO\\motor_pesquisa.py)
   * muito mais fontes (fontes.py: catálogo novo + fontes aprendidas), cada uma lida pelo seu "mapa";
   * andamento ao vivo (callback) e botão de parar;
   * duplicidade em 3 níveis: mesmo texto (V3, trechos de 3 palavras), mesmo endereço normalizado (http/https, www, utm, /amp, barra final)
-    e mesma obra (DOI, ou título igual do mesmo tipo); ao juntar, guarda TODAS as fontes;
+    e mesma obra (DOI confirmado); ao juntar, guarda TODAS as fontes;
   * aprendizado: domínios que já deram achados bons sobem na fila; páginas que anunciam buscador próprio (OpenSearch) viram
     sugestão de fonte nova;
   * leitura de página sem lxml (biblioteca padrão), porque a venv dos programas não tem lxml.
@@ -25,6 +25,7 @@ if V3 not in sys.path:
     sys.path.insert(0, V3)
 import motor_pesquisa as mp  # noqa: E402
 from . import fontes as FT  # noqa: E402
+from .qualidade import relevancia, limite, url_valida, chave_obra
 
 norm, tokens = mp.norm, mp.tokens
 RASTREIO = re.compile(r'^(utm_|fbclid|gclid|ref$|ref_src|igshid|mc_|si$)')
@@ -60,8 +61,13 @@ class _Extrator(HTMLParser):
         self._a, self._atxt, self._tit = None, [], False
 
     def _abs(self, u):
-        u = urldefrag(urljoin(self.base, (u or '').strip()))[0]
-        return u if urlsplit(u).scheme in ('http', 'https') else None
+        if not u:
+            return None
+        try:
+            u = urldefrag(urljoin(self.base, u.strip()))[0]
+            return u if url_valida(u) else None
+        except (ValueError, TypeError, AttributeError):
+            return None
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -76,7 +82,9 @@ class _Extrator(HTMLParser):
             if pr in ('og:video', 'og:video:url') and self._abs(a.get('content')):
                 self.r['videos'].append((self._abs(a.get('content')), 'og:video'))
         if tag == 'link' and (a.get('type') or '').lower() == 'application/opensearchdescription+xml' and a.get('href'):
-            self.r['opensearch'].append(self._abs(a['href']))
+            u = self._abs(a['href'])
+            if u:
+                self.r['opensearch'].append(u)
         if tag in ('video', 'source') and a.get('src') and self._abs(a['src']):
             self.r['videos'].append((self._abs(a['src']), 'vídeo embutido'))
         if tag == 'iframe' and a.get('src'):
@@ -163,6 +171,9 @@ class Motor4(mp.Motor):
         if self.parar:
             raise Cancelado()
 
+    def _relevancia(self, texto, alvo_tok, obrig, excl):
+        return relevancia(texto, alvo_tok, obrig, excl)
+
     def _fontes(self):
         todas = {}
         for k, f in mp.FONTES_CONHECIDAS.items():
@@ -206,21 +217,22 @@ class Motor4(mp.Motor):
         return saida
 
     def _pesquisar(self, alvo, quero, obrigatorios, excluidos, sementes_extras):
-        t0 = time.time()
+        t0 = time.monotonic()
         if self.b.termo_recusado(alvo):
             return {'alvo': alvo, 'decisao': 'termo_recusado', 'achados': [], 'relatorio': {}}
         cfg = self.cfg
-        alvo_tok = tokens(alvo)
+        alvo_tok = list(dict.fromkeys(tokens(alvo)))
         tok_forte = [t for t in alvo_tok if t not in mp.GENERICAS] or alvo_tok
         fontes = self._fontes()
         bons = cfg.get('dominios_bons') or {}
         rel = {'alvo': alvo, 'rodadas': [], 'paginas_lidas': 0, 'duplicadas_juntadas': 0, 'fora_do_alvo': 0, 'bytes_lidos': 0,
                'por_decisao': {}, 'por_fonte': {}, 'parou_por': '', 'duplicados': {'texto': 0, 'endereco': 0, 'obra': 0},
-               'midia_fora_do_alvo': 0, 'fontes_sugeridas': [], 'dominios': {}}
+               'midia_fora_do_alvo': 0, 'fontes_sugeridas': [], 'dominios': {},
+               'pedidos_paginas': 0, 'pedidos_fontes': 0, 'urls_invalidas': 0}
         achados, vistos, shing = [], set(), []
         chaves = {}            # chave de duplicidade -> índice do achado
         fila = []
-        q = quote(alvo)
+        q = quote(alvo, safe='')
         self._parcial = {'alvo': alvo, 'decisao': 'parado', 'achados': achados, 'relatorio': rel}
 
         def juntar(idx, origem, url, nivel):
@@ -234,20 +246,21 @@ class Motor4(mp.Motor):
 
         def chaves_de(c, tipo):
             ks = ['u:' + url_norm(c['url'])]
-            if c.get('chave'):
-                ks.append('o:' + c['chave'])
-            t = norm(c.get('titulo', ''))
-            if len(t) >= 18:
-                ks.append(f't:{tipo}:{t}')
+            obra = chave_obra(c.get('chave')) or chave_obra(c['url'])
+            if obra:
+                ks.append('o:' + tipo + ':' + obra)
             return ks
 
         def candidato(c, tipo, origem, filtrar=True):
-            if not c.get('url'):
+            if not url_valida(c.get('url')):
+                rel['urls_invalidas'] += 1
                 return
             ks = chaves_de(c, tipo)
             dup = next((chaves[k] for k in ks if k in chaves), None)
             if dup is not None:
                 juntar(dup, origem, c['url'], 'endereco' if ks[0] in chaves else 'obra')
+                for k in ks:
+                    chaves.setdefault(k, dup)
                 return
             if filtrar and self._rel_link(' '.join(str(c.get(k) or '') for k in ('titulo', 'descricao', 'url', 'pagina')), tok_forte) < cfg['limiar_midia']:
                 rel['midia_fora_do_alvo'] += 1
@@ -266,6 +279,9 @@ class Motor4(mp.Motor):
         escolhidas = [n for n in cfg['fontes'] if n in fontes]
         n0 = 0
         for i, nome in enumerate(escolhidas):
+            rel['parou_por'] = limite(cfg, rel, time.monotonic() - t0)
+            if rel['parou_por']:
+                break
             f = fontes[nome]
             tipo = f['tipo']
             if tipo not in quero and not (tipo == 'produto' and 'texto' in quero):
@@ -280,6 +296,7 @@ class Motor4(mp.Motor):
             else:
                 url = f['url'].replace('{q}', q)
             self._ev(fase='fonte', fonte=nome, nome=f.get('nome', nome), i=i + 1, de=len(escolhidas))
+            rel['pedidos_fontes'] += 1
             reg = self.b.buscar_pagina(url)
             info = {'decisao': reg['decisao'], 'bytes': reg['bytes'], 'segundos': reg.get('segundos'), 'detalhe': str(reg.get('detalhe') or '')[:160]}
             rel['por_fonte'][nome] = info
@@ -300,9 +317,13 @@ class Motor4(mp.Motor):
                 # 06/12/2026 (achado na pesquisa de bolsa): Hugging Face, GitLab, Stack Overflow e npm exigem TODAS as palavras;
                 # a frase inteira voltava vazia ('FinGPT financial large language model' = 0, 'FinGPT' = 20). Tenta com menos palavras.
                 for termo in self._consultas_relaxadas(alvo, tok_forte):
-                    url2 = f['url'].replace('{q}', quote(termo))
+                    rel['parou_por'] = limite(cfg, rel, time.monotonic() - t0)
+                    if rel['parou_por']:
+                        break
+                    url2 = f['url'].replace('{q}', quote(termo, safe=''))
                     if f.get('chave'):
                         url2 = url2.replace('{chave}', quote((cfg.get('chaves') or {}).get(nome, '')))
+                    rel['pedidos_fontes'] += 1
                     reg2 = self.b.buscar_pagina(url2)
                     rel['bytes_lidos'] += reg2['bytes']
                     if reg2['decisao'] not in ('lido', 'lido_truncado'):
@@ -317,6 +338,9 @@ class Motor4(mp.Motor):
             info['candidatos'] = len(cands)
             self._ev(fase='fonte_fim', fonte=nome, decisao=reg['decisao'], candidatos=len(cands))
             for c in cands:
+                if not isinstance(c, dict) or not url_valida(c.get('url')):
+                    rel['urls_invalidas'] += 1
+                    continue
                 c.setdefault('licenca', f.get('licenca', 'ver página'))
                 n0 += 1
                 if tipo in ('imagem', 'video', 'programa', 'produto'):
@@ -331,24 +355,24 @@ class Motor4(mp.Motor):
 
         # ---- rodadas de profundidade
         for rodada in range(1, cfg['rodadas'] + 1):
+            if rel['parou_por']:
+                break
             novos, proxima, lidas_nesta = 0, [], 0
             self._ev(fase='rodada', rodada=rodada, fila=len(fila))
             while fila:
-                if rel['paginas_lidas'] >= cfg['max_paginas']:
-                    rel['parou_por'] = 'teto de páginas'
-                    break
-                if time.time() - t0 > cfg['max_segundos']:
-                    rel['parou_por'] = 'teto de tempo'
-                    break
-                if rel['bytes_lidos'] >= cfg['max_bytes']:
-                    rel['parou_por'] = 'teto de bytes'
+                rel['parou_por'] = limite(cfg, rel, time.monotonic() - t0, paginas=True)
+                if rel['parou_por']:
                     break
                 url, titulo, prof, origem = fila.pop(0)
+                if not url_valida(url):
+                    rel['urls_invalidas'] += 1
+                    continue
                 ja = chaves.get('u:' + url_norm(url))
                 if url in vistos or (ja is not None and achados[ja]['tipo'] == 'texto'):
                     continue
                 vistos.add(url)
                 self._ev(fase='lendo', url=url[:140], rodada=rodada, lidas=rel['paginas_lidas'], teto=cfg['max_paginas'])
+                rel['pedidos_paginas'] += 1
                 reg = self.b.buscar_pagina(url)
                 rel['por_decisao'][reg['decisao']] = rel['por_decisao'].get(reg['decisao'], 0) + 1
                 rel['bytes_lidos'] += reg['bytes']
@@ -374,8 +398,9 @@ class Motor4(mp.Motor):
                     if ph < 2:
                         rel['fora_do_alvo'] += 1
                         continue
-                sh = mp._shingles(norm(pg['texto']))
-                dup = next((i for s, i in shing if mp._jaccard(s, sh) >= cfg['limiar_duplicado']), None)
+                texto_norm = norm(pg['texto'])
+                sh = mp._shingles(texto_norm) if len(texto_norm.split()) >= 3 else set()
+                dup = next((i for s, i in shing if sh and mp._jaccard(s, sh) >= cfg['limiar_duplicado']), None)
                 if dup is not None:
                     juntar(dup, url, url, 'texto')
                     continue
@@ -398,6 +423,9 @@ class Motor4(mp.Motor):
                 novos += 1
                 self._ev(fase='achado', tipo='texto', titulo=pg['titulo'][:90], fonte=host, total=len(achados))
                 for (u, alt) in pg['imagens']:
+                    if not url_valida(u):
+                        rel['urls_invalidas'] += 1
+                        continue
                     if self._imagem_decorativa(u):
                         rel['midia_fora_do_alvo'] += 1          # logotipo/ícone/cartão de compartilhamento do site, não é foto do assunto
                         continue
@@ -406,6 +434,9 @@ class Motor4(mp.Motor):
                 for (u, alt) in pg['videos']:
                     candidato({'url': u, 'titulo': alt if alt not in ('vídeo embutido', 'og:video') else pg['titulo'], 'pagina': url}, 'video', url, filtrar=False)
                 for (u, anc) in pg['links']:
+                    if not url_valida(u):
+                        rel['urls_invalidas'] += 1
+                        continue
                     if u not in vistos and self._rel_link(u + ' ' + anc, alvo_tok) >= 0.34:
                         h = urlsplit(u).hostname or ''
                         bonus = (0.2 if h == host else 0) + 0.3 * bons.get(h, 0)        # domínio que já foi bom em outras pesquisas sobe
@@ -424,7 +455,7 @@ class Motor4(mp.Motor):
         rel['parou_por'] = rel['parou_por'] or 'rodadas acabaram'
         ordem = {'texto': 0, 'referencia': 1, 'produto': 2, 'video': 3, 'imagem': 4, 'programa': 5}
         achados.sort(key=lambda a: (ordem.get(a['tipo'], 9), a.get('foco') != 'titulo', -(a.get('relevancia') or 0)))
-        rel['segundos'] = round(time.time() - t0, 2)
+        rel['segundos'] = round(time.monotonic() - t0, 2)
         rel['achados_por_tipo'] = {}
         for a in achados:
             rel['achados_por_tipo'][a['tipo']] = rel['achados_por_tipo'].get(a['tipo'], 0) + 1

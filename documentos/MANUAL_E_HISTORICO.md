@@ -2,6 +2,16 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 13/12/2026 — rodada 3: qualidade do motor V4
+- Base 22bbc29e3e58770a40bf76fc9fac363c1a2eb191, inclui alterações recentes das telas V2. Não houve substituição do motor V3, das telas ou dos dados.
+- Filtros de termos inteiros e frases normalizadas; palavras repetidas deixam de aumentar artificialmente a relevância.
+- Deduplicação por DOI normalizado no mesmo tipo, sem agrupar somente por título; aliases registrados; textos vazios ou muito curtos deixam de gerar equivalência por shingles.
+- Validação sintática de URLs de candidatos e links; a política de rede existente permanece responsável pela autorização. Consultas codificam barras.
+- Orçamento verificado entre pedidos de fontes, tentativas relaxadas e páginas (inclusive pedidos malsucedidos de páginas); relógio monotônico e novos contadores no relatório. Não é prazo rígido durante pedido já em andamento nem limite exato de bytes de uma única resposta.
+- 6 testes unitários isolados executados em Linux, 6 aprovados, sem falhas. Blob esperado do módulo: eaa816f7ba153d60987e11cba4adcc1f47692c47; teste: fc209661c55bc2446074755bf47afdb69a3829c2. Verificar hashes publicados. Integração Motor4 e regressões completas: NÃO TESTADAS. Clone direto bloqueado por DNS.
+- Execução: em PROGRAMA_V1, python -m unittest discover -s testes -p teste_qualidade.py -v.
+- Limitações: busca reversa multimodal, fontes ao vivo, tradução, empacotamento e execução integral não homologados. A normalização histórica de URLs no banco não foi migrada.
+
 ## 13/12/2026 — rodada 2: organização e integridade da quarentena
 - Reorganização lógica antes da alteração: mapa de manutenção em [ESTRUTURA.md](ESTRUTURA.md), regras de exclusão de dados gerados e preservação dos caminhos ativos.
 - Liberação de arquivo: confinamento à quarentena real/aula, verificação de SHA-256 dos bytes copiados antes de disponibilizar, nomes reservados do Windows, extensão restrita, publicação sem sobrescrever e remoção de temporário. Mantida a confirmação de risco alto existente; hash não é antivírus.
