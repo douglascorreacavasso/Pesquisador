@@ -2,6 +2,14 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 13/12/2026 — rodada 11: correspondência parcial de imagens
+- Base 1e7f43bf13fae42e24b7c71fc5ec81ea3e128560. Novo visual_recortes.js, opção desligada por padrão. Examina 18 regiões quadradas de cada assinatura 8×8, em dois tamanhos (6×6 e 4×4) e nove posições por tamanho, nos dois sentidos (referência ou candidato). Até 37 comparações de regiões por quadro, incluindo comparação integral; com giros, até 148 avaliações. Penaliza recortes em 5 ou 10 pontos para favorecer correspondência integral. Exibe região vencedora e coordenadas na grade 8×8.
+- Integração ao painel de fotos/vídeos existente; correção do estado de carregamento da referência, que antes podia continuar exibindo o resultado de uma execução anterior durante a nova leitura. Nenhuma alteração na rede, dados ou quarentena.
+- Testes reais Node 22.16.0: 22/22 aprovados (8 novos e 14 anteriores), incluindo 500 verificações determinísticas novas de comparação parcial. Comando: em PROGRAMA_V1/web, node --test teste_visual.js teste_visual_avancado.js teste_visual_recortes.js.
+- Teste isolado Chromium/Playwright com PNGs sintéticos: índice integral 72,4; com recortes 90,0, região superior direita (4,0; 4/8 por lado); direção inversa 90,0. Primeira execução do roteiro detectou estado antigo de conclusão durante a leitura; corrigido e repetido com sucesso. Sem erros JavaScript no teste final. Sintaxe do script de tela conferida com node --check.
+- Blobs efetivamente testados: visual_recortes.js d7926237c18633b6e8e3101309446a144c8575aa; teste_visual_recortes.js 10d77c891f76bef5597d6fbbc884bd8048aa6122; visual_tela.js ca9e9097178cb5f55ae874624495e001654adbce.
+- Limitações: recortes discretos na grade reduzida, não segmentação de objetos, nem perspectiva, recortes arbitrários ou busca online. Índice heurístico sem calibração em fotos reais; mais comparações podem elevar falsos positivos. UI isolada testada apenas com fotos; integração completa, vídeo com a nova opção e instaladores pendentes de homologação.
+
 ## 13/12/2026 — rodada 10: orientação e amostragem adaptativa
 - Base 34d1480f0c2db62368d76af35c974642dbf7eba9. Preservado visual.js original. Novo visual_avancado.js oferece comparação opcional em 0°, 90°, 180° e 270°; padrão sem rotação para evitar equivalências indesejadas. Pontuação segue heurística original, não probabilidade.
 - Na aba Vídeos, modos rápido/equilibrado/detalhado: 8/24/48 posições iniciais, mais até 4 posições próximas aos dois melhores quadros; padrão 24. Exibe orientação corretiva, instante e quantidade de amostras. Botão Parar conserva resultados já obtidos, com parada entre leituras; não interrompe imediatamente uma leitura já iniciada.

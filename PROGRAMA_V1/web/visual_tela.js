@@ -3,8 +3,8 @@
   'use strict';
   const el = id => document.getElementById(id);
   const ref = el('pv-ref'), candidatos = el('pv-candidatos'), bt = el('pv-comparar'), status = el('pv-status'), lista = el('pv-lista');
-  const giros=el('pv-giros'), densidade=el('pv-densidade'), parar=el('pv-parar');
-  if (!ref || !candidatos || !bt || !status || !lista || !giros || !densidade || !parar) return;
+  const giros=el('pv-giros'), densidade=el('pv-densidade'), parar=el('pv-parar'), recortes=el('pv-recortes');
+  if (!ref || !candidatos || !bt || !status || !lista || !giros || !densidade || !parar || !recortes) return;
   let parou=false;
   parar.onclick=()=>{parou=true;parar.disabled=true;status.textContent='Parando após a leitura atual…';};
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 32;
@@ -45,7 +45,7 @@
       let melhor={nota:-1,tempo:0}, medidas=[];
       async function medir(t){
         if(Math.abs(m.currentTime-t)>0.001) await evento(m,'seeked',()=>m.currentTime=t);
-        const r={...PQVisualAvancado.melhor(alvo,quadro(m),rotacoes),tempo:m.currentTime};
+        const r={...PQVisualRecortes.comparar(alvo,quadro(m),rotacoes),tempo:m.currentTime};
         medidas.push(r);
         if(r.nota>melhor.nota) melhor=r;
       }
@@ -67,21 +67,22 @@
     if(!f||!arquivos.length||arquivos.length>12){status.textContent='Selecione uma foto e de 1 a 12 arquivos de comparação.';return;}
     parou=false;
     const rotacoes=giros.checked, n=Number(densidade.value);
-    bt.disabled=ref.disabled=candidatos.disabled=giros.disabled=densidade.disabled=true;
+    bt.disabled=ref.disabled=candidatos.disabled=giros.disabled=densidade.disabled=recortes.disabled=true;
     parar.disabled=false;
+    status.textContent='Lendo a foto de referência…';
     try {
-      const alvo=await lerImagem(f), resultados=[];
+      const alvo=PQVisualRecortes.preparar(await lerImagem(f),recortes.checked), resultados=[];
       for(let i=0;i<arquivos.length&&!parou;i++){
         const a=arquivos[i];status.textContent='Comparando '+(i+1)+' de '+arquivos.length+'…';
         try {
-          const r=video(a)?await lerVideo(a,alvo,rotacoes,n):PQVisualAvancado.melhor(alvo,await lerImagem(a),rotacoes);
+          const r=video(a)?await lerVideo(a,alvo,rotacoes,n):PQVisualRecortes.comparar(alvo,await lerImagem(a),rotacoes);
           resultados.push({nome:a.name,...r});
         }catch(e){resultados.push({nome:a.name,erro:e.message});}
       }
       resultados.sort((a,b)=>(b.nota??-1)-(a.nota??-1));
-      for(const r of resultados){const li=document.createElement('li');li.textContent=r.erro?r.nome+' — '+r.erro:r.nome+' — índice '+r.nota.toFixed(1)+'/100'+(r.tempo==null?'':' · quadro em '+r.tempo.toFixed(2)+' s · '+r.quadros+' quadros')+(r.rotacao?' · giro de '+r.rotacao+'°':'');lista.append(li);}
+      for(const r of resultados){const li=document.createElement('li');li.textContent=r.erro?r.nome+' — '+r.erro:r.nome+' — índice '+r.nota.toFixed(1)+'/100'+(r.tempo==null?'':' · quadro em '+r.tempo.toFixed(2)+' s · '+r.quadros+' quadros')+(r.rotacao?' · giro de '+r.rotacao+'°':'')+(r.regiao?' · região '+(r.regiao.arquivo==='candidato'?'no candidato':'na referência')+' ('+r.regiao.x+','+r.regiao.y+'; '+r.regiao.lado+'/8 por lado)':'');lista.append(li);}
       status.textContent=(parou?'Interrompido. Resultados parciais.':'Concluído.')+' Índice heurístico, não probabilidade de identidade.';
     }catch(e){status.textContent=e.message;}
-    finally{bt.disabled=ref.disabled=candidatos.disabled=giros.disabled=densidade.disabled=false;parar.disabled=true;}
+    finally{bt.disabled=ref.disabled=candidatos.disabled=giros.disabled=densidade.disabled=recortes.disabled=false;parar.disabled=true;}
   };
 })();

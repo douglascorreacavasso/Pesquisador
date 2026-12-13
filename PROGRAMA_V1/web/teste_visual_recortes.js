@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const {assinatura}=require('./visual.js');
+const {melhor,girar}=require('./visual_avancado.js');
+const {recortar,variantes,preparar,comparar}=require('./visual_recortes.js');
+const p=new Uint8ClampedArray(4096);
+for(let y=0;y<32;y++)for(let x=0;x<32;x++)p.set([(x*31+y*17)%256,(x*7+y*23)%256,(x*11+y*29)%256,255],4*(y*32+x));
+const a=assinatura(p), b=recortar(a,4,0,4);
+test('modo normal conserva resultado anterior',()=>{for(const rot of [false,true]){const r=comparar(preparar(a,false),b,rot);assert.deepEqual(r,{...melhor(a,b,rot),regiao:null});}});
+test('imagem integral idêntica mantém 100',()=>assert.deepEqual(comparar(preparar(a,true),a,true),{nota:100,rotacao:0,regiao:null}));
+test('18 regiões distintas e válidas',()=>{const r=variantes(a);assert.equal(r.length,18);assert.equal(new Set(r.map(v=>[v.x,v.y,v.lado].join(','))).size,18);assert.ok(r.every(v=>v.x+v.lado<=8&&v.y+v.lado<=8));});
+test('recorte no candidato',()=>{const r=comparar(preparar(b,true),a);assert.equal(r.nota,90);assert.deepEqual(r.regiao,{arquivo:'candidato',x:4,y:0,lado:4});});
+test('recorte na referência',()=>{const r=comparar(preparar(a,true),b);assert.equal(r.nota,90);assert.deepEqual(r.regiao,{arquivo:'referência',x:4,y:0,lado:4});});
+test('recorte rotacionado',()=>{const r=comparar(preparar(a,true),girar(b,1),true);assert.equal(r.nota,90);assert.equal(r.rotacao,270);});
+test('regiões inválidas são recusadas',()=>{for(const v of [[-1,0,4],[3,0,6],[0,0,3],[0.5,0,4]])assert.throws(()=>recortar(a,...v));});
+test('500 casos determinísticos sem reduzir comparação integral',()=>{for(let i=0;i<500;i++){const c=variantes(girar(a,i%4))[i%18].assinatura;const r=comparar(preparar(a,true),c,true);assert.ok(r.nota>=melhor(a,c,true).nota&&r.nota<=100);}});
