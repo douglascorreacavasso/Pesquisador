@@ -172,5 +172,15 @@
 <script src="tour.js"></script>
 <script src="padrao.js"></script>
 <script src="app.js"></script>
+<script id="aviso-so-no-computador">/* programa local: fora do proprio PC, manda para o aviso */
+(function(){
+  try{
+    var h = location.hostname;
+    if (!h || h === '127.0.0.1' || h === 'localhost' || h === '[::1]' || h === '::1') return;
+    if (!/^https?:$/.test(location.protocol)) return;
+    location.replace('aviso-so-no-computador.html');
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
