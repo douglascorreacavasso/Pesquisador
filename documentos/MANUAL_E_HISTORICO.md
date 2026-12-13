@@ -2,6 +2,12 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 13/12/2026 — rodada 8: respeito ao servidor e redirecionamentos
+- Base ba0304a1b3e91a4e16fd30e48c8a33dce9c9c7bf. Novo módulo politica_rede.py. Interpreta Retry-After em segundos ou data HTTP, com pausa conservadora padrão de 30 s para 429 sem valor válido. Registra pausas por host dentro da instância do buscador; 503 com Retry-After também entra. Pausas de até 60 s são aguardadas; acima disso, o pedido é interrompido antes da conexão, sem troca de rota. Não reduz uma pausa previamente registrada.
+- Redirecionamento de conteúdo verifica robots.txt no destino a cada salto, além da classe e HTTPS existentes. Redirecionamento do próprio robots.txt só dentro da mesma origem. Apenas 404/410 autorizam ausência; erros, documentos truncados ou codificação inválida recusam acesso. Resposta 429/503 do robots não fica congelada no cache.
+- Teste local real em Python 3.13.5/Linux: 6 testes unitários aprovados, incluindo 10.000 valores numéricos de Retry-After. Arquivos testados (blobs Git): 417f00837948deef33a86a318553a8562b1f13e5 e 0e08002ae94c6ef8177630d7a17d3676ce193b02. Comando em V3_AMPLIACAO: python -m unittest -v teste_politica_rede.
+- Integração de rede e regressões históricas não executadas nesta rodada. Política deliberadamente conservadora para robots; pode recusar sites que antes eram lidos. Pausas são por instância, não globais entre pesquisas; prazo absoluto de requisição, proteção contra ambiguidades de caminhos e cache com expiração ainda pendentes. Não houve alterações nos dados, UI, motores de mídia ou instaladores.
+
 ## 13/12/2026 — rodada 7: validação da rede
 - Base ffe004699bfb7389e59698a8c243edf6a16c2b03. Novo módulo regras_rede.py, utilizado pela camada V3/V4: valida URL, host IDNA e porta; codifica caracteres Unicode no alvo HTTP sem duplicar escapes existentes; restringe dispensa de robots por esquema, host, porta e limite de caminho; exige IP/faixa explicitamente autorizado para loopback, link-local, multicast e outros IPs sensíveis.
 - Bloqueio de rebaixamento HTTPS em redirecionamentos, TLS mínimo 1.2, fechamento de socket em falha de negociação e limpeza da rota ativa em erro. Exceções inesperadas viram erro_interno sem interromper a pesquisa inteira.

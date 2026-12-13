@@ -7,7 +7,7 @@ nada foi instalado para escrever isto.
 O que esta camada faz (e o que se recusa a fazer):
   * Classifica cada endereço: 'web' (internet aberta), 'onion' (só pela rede Tor), 'lan' (rede/intranet que o PC tem permissão
     de acessar, SÓ se o endereço estiver na lista branca do doug) ou 'bloqueado'.
-  * Respeita robots.txt (RFC 9309: erro 5xx ou sem resposta = não entra; 4xx = pode entrar) e limite de taxa por site.
+  * Respeita robots.txt (RFC 9309: apenas 404/410 autorizam ausência; demais erros = não entra) e limite de taxa por site.
   * NUNCA entra com senha, cookie, token ou formulário: 401/402/403/407 e páginas de login viram "sem permissão", e param ali.
     Não há código aqui para burlar login, paywall, CAPTCHA ou segurança, e não deve haver.
   * Redirecionamento é revalidado a cada salto e não pode mudar de classe (internet -> rede local, ou .onion -> internet).
@@ -38,7 +38,8 @@ import struct
 import time
 from urllib import robotparser
 from urllib.parse import urljoin, urlsplit
-from regras_rede import separar, host_ascii, dispensa, alvo_http, ip_sensivel
+from regras_rede import separar, host_ascii, dispensa, alvo_http, ip_sensivel, origem
+from politica_rede import Pausas, decisao_robots
 
 VERSAO = 'PESQUISADOR_CAMADA_V3_2026-11-22'
 
@@ -293,6 +294,7 @@ class Buscador:
         self.cfg = {**CONFIG_PADRAO, **(config or {})}
         self.resolver = resolver or _resolver_padrao
         self._relogio, self._dormir = relogio, dormir
+        self._pausas = Pausas(relogio)
         self._ultimo = {}            # host -> instante do último pedido
         self._robots = {}            # (esquema, host, porta) -> ('todos'|'nenhum'|RobotFileParser)
         self._rota_atual = None
@@ -307,6 +309,11 @@ class Buscador:
 
     def _esperar(self, host, classe):
         intervalo = max(self.cfg['intervalo_' + classe], (self.cfg.get('intervalos_host') or {}).get(host, 0))
+        restante = self._pausas.restante(host)
+        if restante > 60:
+            raise ErroRede('site_em_pausa', 'servidor pediu pausa longa; não insisto')
+        if restante:
+            self._dormir(restante)
         agora = self._relogio()
         ult = self._ultimo.get(host)
         if ult is not None and agora - ult < intervalo:
@@ -347,10 +354,10 @@ class Buscador:
         ip = c['ips'][0]            # conecta no IP que acabei de conferir (não resolve o nome de novo)
         return lambda: socket.create_connection((ip, c['porta']), timeout=self.cfg['timeout'])
 
-    def _baixar(self, url, teto, aceitar_midia=False):
+    def _baixar(self, url, teto, aceitar_midia=False, robots=False):
         """Um pedido GET (com redirecionamentos revalidados). Devolve dict com status, cabeçalhos, corpo, truncado, url_final, classe."""
         atual, classe_inicial = url, None
-        for _ in range(self.cfg['max_redirecionamentos'] + 1):
+        for salto in range(self.cfg['max_redirecionamentos'] + 1):
             c = classificar_url(atual, self.cfg, self.resolver)
             if c['classe'] == 'bloqueado':
                 raise ErroRede('bloqueado', c['motivo'])
@@ -360,6 +367,12 @@ class Buscador:
                 raise ErroRede('redirecionamento_bloqueado', f'tentou mudar de {classe_inicial} para {c["classe"]}')
             if c['classe'] == 'onion' and not self.cfg['onion_ligado']:
                 raise ErroRede('onion_desligado', 'o acesso a .onion está desligado nas configurações')
+            if salto:
+                if robots:
+                    if origem(separar(atual)) != origem(separar(url)):
+                        raise ErroRede('redirecionamento_bloqueado', 'robots.txt redirecionado para outra origem')
+                elif not self._pode_entrar(atual, c['classe']):
+                    raise ErroRede('bloqueado_robots', 'robots.txt do destino não permite')
             self._esperar(c['host'], c['classe'])
             self.pedidos += 1
             conn = _Conn(c['host'], c['porta'], self._fabrica(c), c['tls'], self.cfg['timeout'])
@@ -369,6 +382,7 @@ class Buscador:
                                                    'Accept': '*/*', 'DNT': '1', 'Connection': 'close'})
                 resp = conn.getresponse()
                 cab = {k.lower(): v for k, v in resp.getheaders()}
+                self._pausas.registrar(c['host'], resp.status, cab, time.time())
                 if resp.status in (301, 302, 303, 307, 308) and cab.get('location'):
                     proximo = urljoin(atual, cab['location'])
                     if c['tls'] and urlsplit(proximo).scheme != 'https':
@@ -379,9 +393,9 @@ class Buscador:
                 corpo, truncado = b'', False
                 if resp.status == 200:
                     eh_midia = tipo.startswith(_TIPOS_MIDIA)
-                    if eh_midia and not aceitar_midia:
+                    if not robots and eh_midia and not aceitar_midia:
                         raise ErroRede('midia_sem_autorizacao', f'tipo {tipo}: só link e metadados; baixar passa pela quarentena item por item')
-                    if tipo and not eh_midia and tipo not in self.cfg['tipos_texto']:
+                    if not robots and tipo and not eh_midia and tipo not in self.cfg['tipos_texto']:
                         raise ErroRede('tipo_nao_permitido', tipo)
                     corpo = resp.read(teto + 1)
                     if len(corpo) > teto:
@@ -402,20 +416,29 @@ class Buscador:
     def _pode_entrar(self, url, classe):
         if not self.cfg['respeitar_robots'] or dispensa(url, self.cfg['robots_dispensado']):
             return True
-        sp = urlsplit(url)
-        chave = (sp.scheme, sp.hostname, sp.port)
+        sp = separar(url)
+        chave = origem(sp)
         if chave not in self._robots:
             alvo = f'{sp.scheme}://{sp.netloc}/robots.txt'
             try:
-                r = self._baixar(alvo, 500_000)
-                if 200 <= r['status'] < 300:
+                r = self._baixar(alvo, 500_000, robots=True)
+                decisao = decisao_robots(r['status'], r['truncado'])
+                if decisao == 'interpretar':
                     rp = robotparser.RobotFileParser()
-                    rp.parse(r['corpo'].decode('utf-8', 'replace').splitlines())
-                    self._robots[chave] = rp
-                elif 400 <= r['status'] < 500:
-                    self._robots[chave] = 'todos'        # sem robots.txt: pode entrar
+                    try:
+                        texto = r['corpo'].decode('utf-8-sig')
+                        if '\x00' in texto:
+                            raise ValueError('robots inválido')
+                        rp.parse(texto.splitlines())
+                        self._robots[chave] = rp
+                    except (ValueError, UnicodeError):
+                        self._robots[chave] = 'nenhum'
+                elif decisao == 'todos':
+                    self._robots[chave] = 'todos'
+                elif r['status'] in (429, 503):
+                    return False  # não cristalizar bloqueio temporário no cache
                 else:
-                    self._robots[chave] = 'nenhum'       # erro do servidor: assume proibição total
+                    self._robots[chave] = 'nenhum'
             except ErroRede:
                 raise   # site fora do ar / sem Tor / bloqueado: não entra (RFC 9309) e o registro mostra a causa verdadeira
         v = self._robots[chave]
