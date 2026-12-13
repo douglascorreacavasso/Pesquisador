@@ -2,22 +2,11 @@
 """Dossiê de uma pesquisa (documentação): um HTML só, que abre em qualquer navegador e imprime em PDF.
 Tem: resumo em números, achados por tipo com fonte e licença, duplicados juntados, fotos dos sites (embutidas), downloads com laudo,
 situação de cada fonte e as decisões de cada página. Claude, 02/12/2026."""
-import base64
 import html
-import os
+from .dossie_seguro import link_seguro, foto_segura as _foto
 
 E = html.escape
 NOMES = {'texto': 'Textos', 'referencia': 'Referências (artigos, livros, discussões)', 'produto': 'Produtos e anúncios', 'video': 'Vídeos', 'imagem': 'Imagens', 'programa': 'Programas'}
-
-
-def _foto(caminho_web, dados):
-    if not caminho_web or not caminho_web.startswith('/fotos/'):
-        return ''
-    c = os.path.join(dados, 'fotos_sites', caminho_web[len('/fotos/'):])
-    if not os.path.isfile(c):
-        return ''
-    with open(c, 'rb') as f:
-        return f'<img class="foto" alt="foto do site" src="data:image/png;base64,{base64.b64encode(f.read()).decode()}">'
 
 
 def montar(p, downloads, dados, aula=False):
@@ -53,7 +42,7 @@ table{{border-collapse:collapse;width:100%;background:#fff}}td,th{{border:1px so
         for a in lst:
             ex = a.get('extra') or {}
             fontes = a.get('fontes') or []
-            L.append(f'<div class="item"><b>{E(a["titulo"] or a["url"])}</b><br><a href="{E(a["url"])}">{E(a["url"])}</a>'
+            L.append(f'<div class="item"><b>{E(a["titulo"] or a["url"])}</b><br>{link_seguro(a["url"])}'
                      f'<div class="meta">licença: {E(a.get("licenca") or "?")} · domínio: {E(a.get("dominio") or "")} · acesso: {E(ex.get("acesso", ""))}'
                      + (f' · <b>já visto em {E(a["visto_em"])}</b>' if a.get('ja_visto') else '') + '</div>'
                      + (f'<p>{E(a.get("trecho") or "")}</p>' if a.get('trecho') else '')
