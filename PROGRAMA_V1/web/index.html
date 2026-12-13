@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pesquisador · pesquisa online</title>
+<link rel="icon" href="icone.svg">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="fundo" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+<header class="topo vidro">
+  <div class="marca"><img src="icone.svg" alt=""><div><b>PESQUISADOR</b><small>pesquisa online · base do Vendedor e do Marketing</small></div></div>
+  <div class="busca-rapida"><input id="q-rapida" placeholder="Pesquisar agora…" data-dica="Pesquisa rápida|Escreva o que quer achar e aperte Enter. Usa as fontes ligadas e a profundidade das Configurações."><button id="bt-rapida" class="bt forte" data-dica="Pesquisar|Começa a pesquisa com o texto ao lado.">🔎</button></div>
+  <div class="acoes">
+    <button class="bt" id="bt-inicio" data-dica="Tela inicial|Volta para a tela de Novo, Recentes e Modos.">⌂</button>
+    <button class="bt" id="bt-aulas" data-dica="Modo aula|Aulas estilo jogo com dados fictícios por cima dos seus. Nada real é gravado.">🎓</button>
+    <button class="bt" id="bt-tutorial" data-dica="Tutorial (F1)|Passo a passo com balões que apontam cada controle.">❔</button>
+    <button class="bt" id="bt-letra" data-dica="Texto maior|Aumenta ou volta o tamanho das letras.">A+</button>
+  </div>
+</header>
+<nav class="abas vidro" id="abas">
+  <button data-aba="painel" data-dica="Painel|Números gerais: pesquisas, achados, fontes, downloads e o que o programa já aprendeu.">📊 Painel</button>
+  <button data-aba="pesquisar" data-dica="Nova pesquisa|Monta a pesquisa: o que procurar, tipos (texto, foto, vídeo, programa, produto), fontes e profundidade.">🔎 Pesquisar</button>
+  <button data-aba="resultados" data-dica="Resultados|Os achados da pesquisa aberta, com fonte, licença, duplicados juntados, foto do site e download.">📑 Resultados</button>
+  <button data-aba="videos" data-dica="Vídeos|Todos os vídeos achados em todas as pesquisas, com miniatura e de onde vieram.">🎬 Vídeos</button>
+  <button data-aba="downloads" data-dica="Downloads|Arquivos baixados ficam na quarentena com laudo: tipo real, tamanho, risco e antivírus.">⬇ Downloads</button>
+  <button data-aba="fontes" data-dica="Fontes|Todas as fontes (25+), ligar e desligar, ensinar uma fonte nova e as que o programa sugeriu.">🌐 Fontes</button>
+  <button data-aba="duplicados" data-dica="Duplicidade|O que foi juntado por ser igual (texto, endereço ou obra) e o que já tinha aparecido antes.">♊ Duplicados</button>
+  <button data-aba="exemplos" data-dica="Base de exemplos|Pesquisas marcadas como exemplo, para reusar e para o Vendedor e o Marketing consultarem.">⭐ Exemplos</button>
+  <button data-aba="config" data-dica="Configurações|Profundidade, tetos, proxy/VPN, Tor, antivírus e restaurar o padrão.">⚙ Configurações</button>
+  <button data-aba="ajuda" data-dica="Ajuda e manual|Como usar, o manual e o que o programa NÃO faz.">📘 Ajuda</button>
+</nav>
+<main id="conteudo">
+  <!-- PAINEL -->
+  <section class="aba" id="aba-painel">
+    <div class="cards" id="cards-painel"></div>
+    <div class="duas">
+      <div class="vidro caixa"><h2>Últimas pesquisas</h2><div id="painel-ultimas" class="lista"></div></div>
+      <div class="vidro caixa"><h2>O que ele já aprendeu</h2><div id="painel-aprendeu"></div></div>
+    </div>
+  </section>
+  <!-- PESQUISAR -->
+  <section class="aba" id="aba-pesquisar">
+    <div class="vidro caixa">
+      <h2>Nova pesquisa</h2>
+      <label class="campo">O que você quer achar?<input id="p-alvo" placeholder="ex.: garrafa térmica inox 1 litro" data-dica="Alvo|Nome do produto, assunto, pessoa, programa… Quanto mais específico, melhor."></label>
+      <div class="linha" id="p-tipos" data-dica="Tipos|Escolha o que quer trazer. Foto e vídeo vêm só como link e dados; baixar é um por um, pela quarentena.">
+        <label class="chip"><input type="checkbox" value="texto" checked> 📄 Texto</label>
+        <label class="chip"><input type="checkbox" value="imagem" checked> 🖼 Fotos</label>
+        <label class="chip"><input type="checkbox" value="video" checked> 🎬 Vídeos</label>
+        <label class="chip"><input type="checkbox" value="produto" checked> 🛒 Produtos/anúncios</label>
+        <label class="chip"><input type="checkbox" value="programa"> 💾 Programas</label>
+      </div>
+      <div class="grade3">
+        <label class="campo">Tem que ter (separe por vírgula)<input id="p-obrig" placeholder="ex.: inox" data-dica="Palavras obrigatórias|Página sem estas palavras é descartada."></label>
+        <label class="campo">Não pode ter<input id="p-excl" placeholder="ex.: usada, conserto" data-dica="Palavras proibidas|Página com estas palavras é descartada."></label>
+        <label class="campo">Sementes (endereços para começar)<input id="p-sementes" placeholder="https://… ou .onion" data-dica="Sementes|Endereços que entram primeiro na fila. Endereço .onion abre o Tor embutido (se estiver ligado nas Configurações)."></label>
+      </div>
+      <div class="grade3">
+        <label class="campo">Profundidade (rodadas)<input id="p-rodadas" type="number" min="1" max="6" value="2" data-dica="Profundidade|Quantas vezes ele segue os links das páginas boas. Mais rodadas = mais fundo e mais demorado."></label>
+        <label class="campo">Máximo de páginas<input id="p-paginas" type="number" min="3" max="200" value="20" data-dica="Teto de páginas|Para de ler depois deste número de páginas."></label>
+        <div class="campo">Fontes<button class="bt" id="p-fontes-bt" data-dica="Escolher fontes|Abre a lista para marcar só as fontes desta pesquisa (sem mudar as ligadas).">usar as ligadas (<span id="p-nfontes">0</span>)</button></div>
+      </div>
+      <div id="p-fontes-lista" class="fontes-mini" hidden></div>
+      <div class="linha fim"><button class="bt forte grande" id="p-ir" data-dica="Pesquisar|Começa. Você vê ao vivo cada fonte e cada página lida, e pode parar quando quiser.">🔎 Pesquisar</button></div>
+    </div>
+    <div class="vidro caixa" id="andamento" hidden>
+      <div class="linha"><h2 style="flex:1">Andamento</h2><span id="and-tempo" class="fraco"></span><button class="bt" id="and-parar" data-dica="Parar|Para agora e guarda o que já achou.">⏹ Parar</button></div>
+      <div class="barra"><i id="and-barra"></i></div>
+      <div class="duas"><ul id="and-fontes" class="lista mini"></ul><ul id="and-log" class="lista mini log"></ul></div>
+    </div>
+  </section>
+  <!-- RESULTADOS -->
+  <section class="aba" id="aba-resultados">
+    <div class="vidro caixa">
+      <div class="linha"><h2 style="flex:1" id="r-titulo">Resultados</h2>
+        <select id="r-escolher" data-dica="Abrir pesquisa|Escolha uma pesquisa do histórico."></select>
+        <button class="bt" id="r-dossie" data-dica="Dossiê (documentação)|Gera um documento HTML com tudo: números, achados, fotos dos sites, downloads e fontes. Imprime em PDF.">📄 Dossiê</button>
+        <button class="bt" id="r-exemplo" data-dica="Marcar como exemplo|Guarda esta pesquisa na base de exemplos.">⭐ Exemplo</button>
+        <button class="bt" id="r-apagar" data-dica="Apagar pesquisa|Apaga esta pesquisa e os achados dela (os downloads ficam).">🗑</button></div>
+      <div id="r-resumo" class="resumo"></div>
+      <div class="linha filtros" id="r-filtros">
+        <button class="chip ativo" data-f="todos" data-dica="Todos|Mostra todos os achados.">Todos</button>
+        <button class="chip" data-f="texto" data-dica="Textos|Só os textos com trecho.">📄 Textos</button>
+        <button class="chip" data-f="referencia" data-dica="Referências|Artigos, livros e discussões (metadados).">📚 Referências</button>
+        <button class="chip" data-f="produto" data-dica="Produtos|Anúncios e preços.">🛒 Produtos</button>
+        <button class="chip" data-f="video" data-dica="Vídeos|Só vídeos.">🎬 Vídeos</button>
+        <button class="chip" data-f="imagem" data-dica="Fotos|Só imagens.">🖼 Fotos</button>
+        <button class="chip" data-f="programa" data-dica="Programas|Repositórios e pacotes.">💾 Programas</button>
+        <label class="chip" data-dica="Só novos|Esconde o que já tinha aparecido em pesquisas anteriores."><input type="checkbox" id="r-sonovos"> só novos</label>
+        <input id="r-filtro-txt" placeholder="filtrar…" data-dica="Filtrar|Escreva para filtrar pelos títulos e trechos.">
+      </div>
+      <div id="r-lista" class="achados"></div>
+    </div>
+  </section>
+  <!-- VÍDEOS -->
+  <section class="aba" id="aba-videos"><div class="vidro caixa"><h2>Vídeos achados</h2><p class="fraco">Miniatura, título, de qual pesquisa veio e onde está. Clique em ▶ para abrir no navegador.</p><div id="v-grade" class="grade-videos"></div></div></section>
+  <!-- DOWNLOADS -->
+  <section class="aba" id="aba-downloads"><div class="vidro caixa"><div class="linha"><h2 style="flex:1">Downloads e quarentena</h2>
+    <button class="bt" id="d-pasta" data-dica="Abrir pasta|Abre a pasta dos arquivos já liberados.">📂 Liberados</button></div>
+    <p class="fraco">Tudo que é baixado fica primeiro na quarentena (não abre, não executa). O laudo mostra o tipo REAL pelos primeiros bytes, se a extensão bate, tamanho, dimensões, sinais de risco e o antivírus.</p>
+    <div id="d-lista" class="downloads"></div></div></section>
+  <!-- FONTES -->
+  <section class="aba" id="aba-fontes">
+    <div class="vidro caixa"><h2>Ensinar uma fonte nova</h2>
+      <p class="fraco">Cole o endereço de busca de um site com <b>{q}</b> no lugar da palavra. O programa testa, descobre sozinho onde estão o link, o título e a descrição, e guarda.</p>
+      <div class="grade3"><label class="campo">Endereço com {q}<input id="f-url" placeholder="https://site.com/busca?q={q}" data-dica="Endereço da fonte|Ex.: https://api.site.com/search?query={q}"></label>
+        <label class="campo">Nome<input id="f-nome" placeholder="ex.: Loja X" data-dica="Nome|Como a fonte vai aparecer nas listas."></label>
+        <label class="campo">Tipo<select id="f-tipo" data-dica="Tipo de achado|O que essa fonte traz."><option value="texto">Texto</option><option value="produto">Produto</option><option value="video">Vídeo</option><option value="imagem">Imagem</option><option value="programa">Programa</option></select></label></div>
+      <div class="linha"><label class="campo" style="flex:1">Palavra de teste<input id="f-teste" value="brasil" data-dica="Palavra de teste|Usada só para o teste da fonte."></label><button class="bt forte" id="f-aprender" data-dica="Testar e aprender|Lê a resposta do site e aprende o formato.">🧠 Testar e aprender</button></div>
+      <div id="f-resultado" class="fraco"></div>
+    </div>
+    <div class="vidro caixa"><h2>Sugeridas pelo programa</h2><p class="fraco">Páginas que anunciaram buscador próprio (OpenSearch) durante as pesquisas.</p><div id="f-sugeridas" class="lista"></div></div>
+    <div class="vidro caixa"><div class="linha"><h2 style="flex:1">Todas as fontes</h2><input id="f-filtro" placeholder="filtrar fontes…" data-dica="Filtrar|Procura pelo nome ou tipo."></div><div id="f-lista" class="fontes"></div></div>
+  </section>
+  <!-- DUPLICADOS -->
+  <section class="aba" id="aba-duplicados"><div class="duas">
+    <div class="vidro caixa"><h2>Juntados (mesma coisa em vários lugares)</h2><p class="fraco">Três níveis: mesmo texto (trechos de 3 palavras ≥ 80% iguais), mesmo endereço (http/https, www, utm, /amp) e mesma obra (DOI ou título).</p><div id="dup-juntados" class="lista"></div></div>
+    <div class="vidro caixa"><h2>Já vistos em pesquisas anteriores</h2><div id="dup-repetidos" class="lista"></div></div></div></section>
+  <!-- EXEMPLOS -->
+  <section class="aba" id="aba-exemplos"><div class="vidro caixa"><h2>Base de exemplos</h2><p class="fraco">Pesquisas guardadas como modelo. O Vendedor e o Marketing leem estas pesquisas pela interface do programa.</p><div id="ex-lista" class="lista"></div></div>
+    <div class="vidro caixa"><h2>Sites que mais acertam</h2><p class="fraco">Aprendido sozinho: nota = páginas no alvo ÷ páginas lidas. Sites com nota alta sobem na fila das próximas pesquisas.</p><div id="ex-dominios" class="tabela"></div></div></section>
+  <!-- CONFIG -->
+  <section class="aba" id="aba-config">
+    <div class="duas">
+      <div class="vidro caixa"><h2>Pesquisa</h2>
+        <label class="campo">Profundidade padrão (rodadas)<input id="c-rodadas" type="number" min="1" max="6" data-dica="Rodadas|1 a 6."></label>
+        <label class="campo">Máximo de páginas por pesquisa<input id="c-paginas" type="number" min="3" max="200" data-dica="Páginas|3 a 200."></label>
+        <label class="campo">Tempo máximo (segundos)<input id="c-segundos" type="number" min="20" max="1800" data-dica="Tempo|Para depois deste tempo."></label>
+        <label class="campo">Espera entre pedidos ao mesmo site (s)<input id="c-intervalo" type="number" min="1" max="30" step="0.5" data-dica="Calma com os sites|Mínimo 1 s. Evita ser bloqueado e respeita o site."></label>
+        <label class="campo">Teto de cada download (MB)<input id="c-teto" type="number" min="1" max="2000" data-dica="Teto de download|Arquivo maior que isto não é guardado."></label>
+        <label class="chk"><input type="checkbox" id="c-mini"> Mostrar miniaturas da internet</label>
+        <label class="chk"><input type="checkbox" id="c-av"> Passar no antivírus (Windows Defender) ao baixar</label>
+        <div class="linha"><button class="bt forte" id="c-salvar" data-dica="Salvar|Grava as configurações.">💾 Salvar</button><button class="bt" id="c-padrao" data-dica="Restaurar padrão|Volta tetos e opções ao padrão (mantém proxies, chaves e fontes).">↺ Padrão</button></div>
+      </div>
+      <div class="vidro caixa"><h2>Rede, proxy e VPN</h2>
+        <p class="fraco">Para sair por outra rede (ex.: outra região) quando você quiser. <b>Não</b> é usado para driblar bloqueio: se um site disser não (login, 403, robots), o programa respeita e não tenta por outra saída.</p>
+        <div id="c-vpn" class="fraco"></div><button class="bt" id="c-vpn-bt" data-dica="Conferir VPN|Mostra se há VPN ligada no Windows. A VPN é do sistema: vale para tudo, inclusive o Pesquisador.">🛡 Conferir VPN</button>
+        <label class="campo">Rota padrão<select id="c-rota" data-dica="Rota padrão|Por onde as pesquisas saem."></select></label>
+        <div id="c-rotas" class="lista"></div>
+        <details class="sub"><summary data-dica="Novo proxy|Cadastra um proxy SOCKS5 ou HTTP seu.">＋ Novo proxy</summary>
+          <div class="grade3"><label class="campo">Nome<input id="r-nome" placeholder="ex.: casa_sp"></label><label class="campo">Tipo<select id="r-tipo"><option value="socks5">SOCKS5</option><option value="http">HTTP</option></select></label><label class="campo">Região (anotação)<input id="r-regiao" placeholder="ex.: SP"></label></div>
+          <div class="grade3"><label class="campo">Endereço<input id="r-host" placeholder="127.0.0.1"></label><label class="campo">Porta<input id="r-porta" type="number" placeholder="1080"></label><label class="campo">Usuário (opcional)<input id="r-usuario"></label></div>
+          <label class="campo">Senha do proxy (opcional, fica só neste PC)<input id="r-senha" type="password"></label>
+          <button class="bt forte" id="r-salvar" data-dica="Salvar proxy|Guarda o proxy na lista de rotas.">Salvar proxy</button></details>
+        <h3>Tor embutido (.onion)</h3>
+        <label class="chk"><input type="checkbox" id="c-onion"> Ligar endereços .onion</label>
+        <label class="chk"><input type="checkbox" id="c-webtor"> Internet aberta também pelo Tor</label>
+        <label class="campo">Região de saída do Tor (2 letras, opcional)<input id="c-regiao" maxlength="2" placeholder="de" data-dica="Região de saída|Ex.: de, nl, us. Vazio = qualquer."></label>
+        <div id="c-tor" class="fraco"></div>
+      </div>
+    </div>
+  </section>
+  <!-- AJUDA -->
+  <section class="aba" id="aba-ajuda"><div class="vidro caixa texto-longo">
+    <h2>Como usar</h2>
+    <ol><li><b>Pesquisar</b>: escreva o alvo, marque os tipos e clique em Pesquisar. Você vê cada fonte e cada página ao vivo.</li>
+      <li><b>Resultados</b>: filtre por tipo, abra o site, tire a <b>foto do site</b>, baixe pela <b>quarentena</b> e veja as fontes juntadas.</li>
+      <li><b>Dossiê</b>: gera a documentação completa da pesquisa (HTML que vira PDF).</li>
+      <li><b>Fontes</b>: ligue/desligue, cole um endereço novo com {q} para ele aprender, aceite as sugeridas.</li>
+      <li><b>Exemplos</b>: guarde pesquisas boas; o Vendedor e o Marketing usam essa base.</li></ol>
+    <h2>O que ele não faz (de propósito)</h2>
+    <ul><li>Não entra com login, senha, cookie nem passa por CAPTCHA ou paywall.</li><li>Não troca de rede para driblar um site que disse não.</li>
+      <li>Não baixa foto ou vídeo sozinho: só link e dados; baixar é um por um, pela quarentena.</li><li>Não busca nem baixa conteúdo pirata.</li>
+      <li>Texto achado é trecho literal com a fonte; nada é inventado por modelo.</li></ul>
+    <div class="linha"><button class="bt forte" id="aj-tour" data-dica="Tutorial|Mostra o passo a passo com balões.">❔ Passo a passo</button><button class="bt" id="aj-aulas" data-dica="Modo aula|Aulas estilo jogo com pontos e dados fictícios.">🎓 Modo aula</button><a class="bt" href="MANUAL.html" target="_blank" id="aj-manual" data-dica="Manual|Abre o manual completo do Pesquisador.">📘 Abrir o manual</a></div>
+  </div></section>
+</main>
+<div id="modal" class="modal" hidden><div class="vidro modal-caixa"><button class="bt fechar" id="modal-fechar" data-dica="Fechar|Fecha esta janela.">✕</button><div id="modal-corpo"></div></div></div>
+<div id="avisos"></div>
+<script src="tour.js"></script>
+<script src="padrao.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
