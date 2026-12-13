@@ -95,7 +95,18 @@
     </div>
   </section>
   <!-- VÍDEOS -->
-  <section class="aba" id="aba-videos"><div class="vidro caixa"><h2>Vídeos achados</h2><p class="fraco">Miniatura, título, de qual pesquisa veio e onde está. Clique em ▶ para abrir no navegador.</p><div id="v-grade" class="grade-videos"></div></div></section>
+  <section class="aba" id="aba-videos"><div class="vidro caixa"><h2>Vídeos achados</h2><p class="fraco">Miniatura, título, de qual pesquisa veio e onde está. Clique em ▶ para abrir no navegador.</p><div id="v-grade" class="grade-videos"></div></div>
+  <div class="vidro caixa" id="pv-bancada">
+    <h2>Comparação visual local · Foto → foto ou vídeo</h2>
+    <p class="fraco">Compare uma fotografia com arquivos próprios ou já liberados da quarentena. Nada é enviado pela rede nem gravado no banco. A nota é uma aproximação visual, não prova de identidade.</p>
+    <div class="duas">
+      <label class="campo">Foto de referência (até 20 MiB)<input id="pv-ref" type="file" accept="image/png,image/jpeg,image/webp,image/bmp"></label>
+      <label class="campo">Até 12 fotos ou vídeos locais<input id="pv-candidatos" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,video/*" multiple></label>
+    </div>
+    <p class="fraco">Vídeos: até 200 MiB, oito quadros amostrados. Use arquivos confiáveis; formatos dependem do navegador.</p>
+    <button class="bt forte" id="pv-comparar" data-dica="Comparar visualmente|Ordena as fotos e vídeos locais pela semelhança de cor e estrutura.">Comparar arquivos</button>
+    <p id="pv-status" role="status" aria-live="polite"></p><ol id="pv-lista" class="texto-longo" style="overflow-wrap:anywhere"></ol>
+  </div></section>
   <!-- DOWNLOADS -->
   <section class="aba" id="aba-downloads"><div class="vidro caixa"><div class="linha"><h2 style="flex:1">Downloads e quarentena</h2>
     <button class="bt" id="d-pasta" data-dica="Abrir pasta|Abre a pasta dos arquivos já liberados.">📂 Liberados</button></div>
@@ -171,6 +182,8 @@
 <div id="avisos"></div>
 <script src="tour.js"></script>
 <script src="padrao.js"></script>
+<script src="visual.js"></script>
+<script src="visual_tela.js"></script>
 <script src="app.js"></script>
 <script id="aviso-so-no-computador">/* programa local: fora do proprio PC, manda para o aviso */
 (function(){

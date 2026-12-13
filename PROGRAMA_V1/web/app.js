@@ -367,6 +367,7 @@ Padrao.iniciar({
   modos: [
     { nome: 'Pesquisa de produto', icone: '🛒', descricao: 'Anúncios, preços, vídeos e fotos (para o Vendedor e o Marketing).', acao: () => { abrirAba('pesquisar'); $$('#p-tipos input').forEach(i => i.checked = ['produto', 'video', 'imagem', 'texto'].includes(i.value)); $('#p-alvo').focus(); } },
     { nome: 'Foto → vídeo', icone: '🎞', descricao: 'Procura vídeos e páginas a partir do nome do que aparece na foto.', acao: () => { abrirAba('pesquisar'); $$('#p-tipos input').forEach(i => i.checked = ['video', 'texto'].includes(i.value)); $('#p-alvo').placeholder = 'descreva o que aparece na foto'; $('#p-alvo').focus(); } },
+    { nome: 'Comparação visual local', icone: '🖼', descricao: 'Compara uma foto com arquivos de imagem ou vídeo locais.', acao: () => { abrirAba('videos'); $('#pv-ref').focus(); } },
     { nome: 'Programa / código', icone: '💾', descricao: 'GitHub, GitLab, npm e Hugging Face.', acao: () => { abrirAba('pesquisar'); $$('#p-tipos input').forEach(i => i.checked = ['programa', 'texto'].includes(i.value)); $('#p-alvo').focus(); } },
     { nome: 'Ensinar fonte nova', icone: '🧠', descricao: 'Colar um endereço de busca para ele aprender.', acao: () => abrirAba('fontes') },
     { nome: 'Base de exemplos', icone: '⭐', descricao: 'Pesquisas guardadas e os sites que mais acertam.', acao: () => abrirAba('exemplos') },

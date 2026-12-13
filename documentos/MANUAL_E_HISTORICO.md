@@ -2,6 +2,13 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 13/12/2026 — rodada 9: comparação visual local
+- Base a22a28ed2511c54a0b642e64d6c56d07abf46466. Nova bancada na aba Vídeos e atalho na tela inicial. Preservado o modo Foto → vídeo por descrição.
+- Escolha uma foto e de 1 a 12 arquivos locais confiáveis, incluindo vídeos já liberados. Processamento no navegador, sem rede, sem envio ou persistência. Assinatura reduzida a 32×32 com preservação da proporção, agregada em 8×8 regiões; compara luminância centralizada e cor. Vídeos amostrados em 8 posições, melhor índice e tempo mostrados. Não é reconhecimento semântico, busca reversa na internet, prova de identidade ou análise exaustiva; pode perder quadros, não é invariante a rotação/corte. Limites: foto 20 MiB, vídeo 200 MiB; codecs dependem do navegador.
+- Testes reais: Node 22.16.0, 7 testes aprovados incluindo 1.000 padrões determinísticos. Teste isolado de interface Chromium/Playwright com PNGs sintéticos e WebM de dois segundos: idêntica 100,0; vídeo 100,0 no quadro em 0,13 s; imagem invertida 30,0. A primeira tentativa de navegação file:// foi bloqueada pelo ambiente; repetida via conteúdo de teste em memória, aprovada. Não representa avaliação em mídias reais.
+- Blobs dos scripts executados: visual.js b98b90f0d08d47a5abe13f7f3d57cc4f593eb924; visual_tela.js 8c979662cd8a74cf6545b6f3d24cfd7fbdd7c956; teste_visual.js 2b4ef87dd2acdbc69256a787b54a08efd8ce84ef. Comando de teste: em PROGRAMA_V1/web, node --test teste_visual.js.
+- Aplicação completa com núcleo compartilhado, regressões anteriores, fontes online, precisão em fotos reais e instaladores não homologados nesta rodada. Nenhuma alteração no banco ou na política de quarentena.
+
 ## 13/12/2026 — rodada 8: respeito ao servidor e redirecionamentos
 - Base ba0304a1b3e91a4e16fd30e48c8a33dce9c9c7bf. Novo módulo politica_rede.py. Interpreta Retry-After em segundos ou data HTTP, com pausa conservadora padrão de 30 s para 429 sem valor válido. Registra pausas por host dentro da instância do buscador; 503 com Retry-After também entra. Pausas de até 60 s são aguardadas; acima disso, o pedido é interrompido antes da conexão, sem troca de rota. Não reduz uma pausa previamente registrada.
 - Redirecionamento de conteúdo verifica robots.txt no destino a cada salto, além da classe e HTTPS existentes. Redirecionamento do próprio robots.txt só dentro da mesma origem. Apenas 404/410 autorizam ausência; erros, documentos truncados ou codificação inválida recusam acesso. Resposta 429/503 do robots não fica congelada no cache.
