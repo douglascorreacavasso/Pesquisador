@@ -2,6 +2,13 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 13/12/2026 — rodada 6: extração de mídias
+- Base d8962350296bb4893c6d1045a7fcaf4d4744bfe2. Novo parser complementar de HTML estático, sem execução de JavaScript ou acesso à rede, integrado ao V4 independentemente de lxml. A extração rica continua disponível para título, texto e links.
+- Reconhece data-src/data-lazy-src, metadados sociais, fontes de vídeo tipadas, links de manifestos HLS/DASH e descrição; evita interpretar indiscriminadamente tags source de áudio/imagem como vídeo. Consolida URLs exatas e descarta protocolos inválidos. Mantém a rede e a quarentena existentes.
+- Seis testes isolados executados em Linux com HTML sintético, 6 aprovados. Git blobs locais dos arquivos testados: 9bce48f995c74ee68d9b8ade0f990d109ad508ee e 9eaadb4cb4b00740e84e88df7db52e995029d06a. A função de validação usada no teste isolado foi reproduzida do módulo qualidade.py.
+- Comando: python -m unittest discover -s testes -p teste_midias.py -v, em PROGRAMA_V1.
+- Limitações: integração completa do motor e fontes reais NÃO TESTADAS; identificação de manifestos é apenas metadado, não reprodução/download, não comparação visual, não extração de conteúdo protegido nem análise de JavaScript. Pode haver falsos positivos e negativos em HTML incompleto. Nenhuma mudança de esquema, nenhuma exclusão.
+
 ## 13/12/2026 — rodada 5: persistência atômica e comunicação das tarefas
 - Base a39d1b87917493c3a69904e294db6468fdc81330. Novo módulo transacoes.py usa savepoints SQLite e trava reentrante; gravações isoladas preservam commit automático e fazem rollback em falhas. O esquema e os arquivos de dados existentes não foram modificados.
 - Salvamento da pesquisa, achados, contadores e aprendizado local de fontes/domínios em uma transação. Consulta da pesquisa obtém snapshot consistente; exclusão solicitada de pesquisa e achados é atômica. Integração externa de aprendizado permanece fora da transação. Não altera a política existente de retenção de downloads.

@@ -27,6 +27,7 @@ import motor_pesquisa as mp  # noqa: E402
 from . import fontes as FT  # noqa: E402
 from .qualidade import relevancia, limite, url_valida, chave_obra
 from .procedencia import chave_url, preservar
+from .midias import complementar
 
 norm, tokens = mp.norm, mp.tokens
 RASTREIO = re.compile(r'^(utm_|fbclid|gclid|ref$|ref_src|igshid|mc_|si$)')
@@ -86,7 +87,7 @@ class _Extrator(HTMLParser):
             u = self._abs(a['href'])
             if u:
                 self.r['opensearch'].append(u)
-        if tag in ('video', 'source') and a.get('src') and self._abs(a['src']):
+        if tag == 'video' and a.get('src') and self._abs(a['src']):
             self.r['videos'].append((self._abs(a['src']), 'vídeo embutido'))
         if tag == 'iframe' and a.get('src'):
             u = self._abs(a['src'])
@@ -138,18 +139,29 @@ class _Extrator(HTMLParser):
 
 
 def extrair(corpo, base, content_type=''):
-    if mp.lxml is not None:
-        r = mp.extrair(corpo, base, content_type)
-        r.setdefault('opensearch', FT.achar_opensearch(corpo, base))
-        r.setdefault('descricao', '')
-        return r
+    texto = re.sub(r'^\s*<\?xml[^>]*\?>', '', mp.decodificar(corpo, content_type))
     e = _Extrator(base)
     try:
-        e.feed(re.sub(r'^\s*<\?xml[^>]*\?>', '', mp.decodificar(corpo, content_type)))
+        e.feed(texto)
+        e.close()
     except Exception:
         pass
     e.r['texto'] = '\n'.join(e._blocos)
-    return e.r
+    r = e.r
+    if mp.lxml is not None:
+        try:
+            rico = mp.extrair(corpo, base, content_type)
+            for campo in ('titulo', 'texto'):
+                if rico.get(campo):
+                    r[campo] = rico[campo]
+            r['links'] = list(dict.fromkeys(r['links'] + rico.get('links', [])))
+        except (ValueError, TypeError, AttributeError):
+            pass
+    r['links'] = [(u, rotulo) for u, rotulo in r['links'] if url_valida(u)]
+    try:
+        return complementar(r, texto, base)
+    except (ValueError, TypeError, AttributeError):
+        return r
 
 
 class Cancelado(Exception):
