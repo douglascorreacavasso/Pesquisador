@@ -1,0 +1,23 @@
+{
+ "dispensa": {
+  "wikipedia_pt": {
+   "decisao": "lido",
+   "bytes": 893,
+   "candidatos": 2
+  },
+  "commons": {
+   "decisao": "lido",
+   "bytes": 15967,
+   "candidatos": 5
+  },
+  "openverse": {
+   "decisao": "lido",
+   "bytes": 6749,
+   "candidatos": 3
+  }
+ },
+ "tor_regiao_br": {
+  "ok": false,
+  "detalhe": "o Tor não chegou a 100% em 180 s (rede bloqueada ou sem internet?)"
+ }
+}

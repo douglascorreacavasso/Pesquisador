@@ -1,0 +1,8 @@
+SocksPort 127.0.0.1:9250
+DataDirectory E:\PROJETOS\Pesquisador\V3_AMPLIACAO\tor_dados\dados
+ClientOnly 1
+ExitRelay 0
+AvoidDiskWrites 1
+Log notice stdout
+GeoIPFile E:\PROJETOS\Pesquisador\V3_AMPLIACAO\tor_bundle\data\geoip
+GeoIPv6File E:\PROJETOS\Pesquisador\V3_AMPLIACAO\tor_bundle\data\geoip6

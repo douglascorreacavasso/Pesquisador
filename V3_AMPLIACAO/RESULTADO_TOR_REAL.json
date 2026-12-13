@@ -1,0 +1,25 @@
+{
+ "iniciar": {
+  "ok": true,
+  "detalhe": "Tor embutido pronto na porta 9250"
+ },
+ "segundos_ate_pronto": 11.0,
+ "web_pelo_tor": {
+  "decisao": "lido",
+  "status": 200,
+  "rota": "tor",
+  "segundos": 2.465,
+  "detalhe": "",
+  "corpo": "{\"IsTor\":true,\"IP\":\"37.114.63.5\"}"
+ },
+ "onion_torproject": {
+  "decisao": "lido",
+  "status": 200,
+  "classe": "onion",
+  "rota": "tor",
+  "segundos": 4.672,
+  "detalhe": "",
+  "bytes": 25724
+ },
+ "parou": true
+}

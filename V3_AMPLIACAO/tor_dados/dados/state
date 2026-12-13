@@ -1,0 +1,27 @@
+# Tor state file last generated on 2026-11-30 23:43:43 local time
+# Other times below are in UTC
+# You *do not* need to edit this file.
+
+Dormant 0
+Guard in=default rsa_id=21493052D4C06A209793EA76EFCAFFAB5F4E44B9 nickname=NTH170R1 sampled_on=2026-11-20T19:02:27 sampled_idx=0 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=FDDAD544A99047D1A93922B8B6337EE9B7911E55 nickname=prsv sampled_on=2026-11-29T13:03:08 sampled_idx=1 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=163F4201ACE9CB25943077EA4D05BCC7F5637002 nickname=Mondeo sampled_on=2026-11-25T14:44:56 sampled_idx=2 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=FB4258E6EBF599A7DF9DD85F3F6A994E1F33925B nickname=vulpes sampled_on=2026-11-19T09:08:36 sampled_idx=3 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=799375E0C92289A6F38EF62001049AA8ADBF9045 nickname=A24aGYpB3jdXXM sampled_on=2026-11-29T16:18:02 sampled_idx=4 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=303509AB910EF207B7438C27435C4A2FD579F1B1 nickname=Ukko sampled_on=2026-11-29T18:27:02 sampled_idx=5 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=41C5E3A4A29E841DC3ED96B859B51077197AEA67 nickname=TheMadHacker sampled_on=2026-11-29T05:30:28 sampled_idx=6 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=8FDAFC439E2D09659A3EC0D723B9C3761EE5596D nickname=ididnteditheconfig sampled_on=2026-11-25T04:30:53 sampled_idx=7 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=35CFD5DC26709E8758337AACD50893E13630FA01 nickname=llandaf sampled_on=2026-11-30T10:49:22 sampled_idx=8 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=405649849EF4343716189A6AE99F08AD5BA5DAAD nickname=KavinRelay sampled_on=2026-11-21T09:41:55 sampled_idx=9 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=8E7ACAD878BBD61097C0E0D557160F5D59BCE5CA nickname=lightblue sampled_on=2026-11-19T20:36:16 sampled_idx=10 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=71F1828D931EF19E197A30B25C7D9913312804D0 nickname=juniorh sampled_on=2026-11-20T20:14:30 sampled_idx=11 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=CDB25FA5ACC50F19BA243B5E4F5EED4E577E452B nickname=ARelay sampled_on=2026-11-25T02:00:56 sampled_idx=12 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=A0964C4976FEEF30BAB791DDDDBA55B915916B5A nickname=xavierwulf sampled_on=2026-11-27T06:12:32 sampled_idx=13 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=F16EB458D382DE762D005745486390C43F95E64F nickname=as215248tor7b sampled_on=2026-11-25T17:43:32 sampled_idx=14 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=F4893B5389FEDFB8116F367AD1E15AA469730028 nickname=Nidwalden sampled_on=2026-11-25T06:16:53 sampled_idx=15 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=3467943E5042BA46FCE4DE8517B0EBCD5D1BBB1D nickname=jmrpRelayES0 sampled_on=2026-11-20T13:06:38 sampled_idx=16 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=52E2BD4ECB67664835E36257D097505EAD961E6F nickname=falkschacht sampled_on=2026-11-23T00:33:19 sampled_idx=17 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=41913709BB2C7BC3C87D797054AE082116D4FD1E nickname=RmbrViliViorelPaun sampled_on=2026-11-25T13:58:01 sampled_idx=18 sampled_by=0.4.9.17 listed=1
+Guard in=default rsa_id=553652FBACFDB28098FDFB020F8F4998FF47DE8E nickname=Pouet sampled_on=2026-11-19T17:46:54 sampled_idx=19 sampled_by=0.4.9.17 listed=1
+LastWritten 2026-12-01 02:43:43
+TorVersion Tor 0.4.9.17 (git-a00b3e0bd288e9ae)

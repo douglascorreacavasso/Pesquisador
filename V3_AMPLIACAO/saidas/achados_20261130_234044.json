@@ -1,0 +1,405 @@
+{
+ "alvo": "Tor Project",
+ "decisao": "ok",
+ "achados": [
+  {
+   "tipo": "texto",
+   "url": "http://2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion/",
+   "titulo": "Tor Project | Anonymity Online",
+   "trecho": "",
+   "fontes": [
+    "http://2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion/"
+   ],
+   "licenca": "ver página",
+   "relevancia": 1.0,
+   "acesso": "2026-11-30 23:40:23",
+   "sha256": "3e3878687fa81566d36fc90333b1af1fdcb82133e7d1afd0523d3e1adc281046",
+   "rodada": 1,
+   "classe": "onion",
+   "rota": "tor"
+  },
+  {
+   "tipo": "imagem",
+   "url": "http://2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion/static/images/tor-logo@2x.png?h=244cd4ae",
+   "titulo": "The Tor Project",
+   "trecho": "",
+   "fontes": [
+    "http://2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion/"
+   ],
+   "licenca": "desconhecida",
+   "pagina": "http://2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion/",
+   "relevancia": null,
+   "acesso": "2026-11-30 23:40:30",
+   "baixado": false,
+   "nota": "só link e metadados; baixar passa pela quarentena item por item"
+  },
+  {
+   "tipo": "imagem",
+   "url": "https://www.torproject.org/static/images/tor-project-logo-onions.png",
+   "titulo": "og:image",
+   "trecho": "",
+   "fontes": [
+    "http://2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion/"
+   ],
+   "licenca": "desconhecida",
+   "pagina": "http://2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion/",
+   "relevancia": null,
+   "acesso": "2026-11-30 23:40:30",
+   "baixado": false,
+   "nota": "só link e metadados; baixar passa pela quarentena item por item"
+  },
+  {
+   "tipo": "texto",
+   "url": "https://pt.wikipedia.org/wiki/Tor_%28rede_de_anonimato%29",
+   "titulo": "Tor (rede de anonimato) – Wikipédia, a enciclopédia livre",
+   "trecho": "Navegador TOR - disponível em 36 línguas incluindo Português - Parte do Projeto Tor de Anonimato - proteção para ativistas, jornalistas etc",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/Tor_%28rede_de_anonimato%29"
+   ],
+   "licenca": "ver página",
+   "relevancia": 1.0,
+   "acesso": "2026-11-30 23:40:30",
+   "sha256": "650dc0bf917987762cebcd6a267f99c318c562f8a12800525b76e09f3f1deb86",
+   "rodada": 1,
+   "classe": "web",
+   "rota": "direta"
+  },
+  {
+   "tipo": "imagem",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Tor-logo-2011-flat.svg/250px-Tor-logo-2011-flat.svg.png?utm_source=pt.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+   "titulo": "",
+   "trecho": "",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/Tor_%28rede_de_anonimato%29"
+   ],
+   "licenca": "desconhecida",
+   "pagina": "https://pt.wikipedia.org/wiki/Tor_%28rede_de_anonimato%29",
+   "relevancia": null,
+   "acesso": "2026-11-30 23:40:32",
+   "baixado": false,
+   "nota": "só link e metadados; baixar passa pela quarentena item por item"
+  },
+  {
+   "tipo": "imagem",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Tor_Browser_Bundle_start_page.png/330px-Tor_Browser_Bundle_start_page.png?utm_source=pt.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+   "titulo": "",
+   "trecho": "",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/Tor_%28rede_de_anonimato%29"
+   ],
+   "licenca": "desconhecida",
+   "pagina": "https://pt.wikipedia.org/wiki/Tor_%28rede_de_anonimato%29",
+   "relevancia": null,
+   "acesso": "2026-11-30 23:40:32",
+   "baixado": false,
+   "nota": "só link e metadados; baixar passa pela quarentena item por item"
+  },
+  {
+   "tipo": "imagem",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Geographies_of_Tor.png/250px-Geographies_of_Tor.png?utm_source=pt.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+   "titulo": "",
+   "trecho": "",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/Tor_%28rede_de_anonimato%29"
+   ],
+   "licenca": "desconhecida",
+   "pagina": "https://pt.wikipedia.org/wiki/Tor_%28rede_de_anonimato%29",
+   "relevancia": null,
+   "acesso": "2026-11-30 23:40:32",
+   "baixado": false,
+   "nota": "só link e metadados; baixar passa pela quarentena item por item"
+  },
+  {
+   "tipo": "imagem",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Tor-logo-2011-flat.svg/1280px-Tor-logo-2011-flat.svg.png?utm_source=pt.wikipedia.org&utm_campaign=index&utm_content=thumbnail",
+   "titulo": "og:image",
+   "trecho": "",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/Tor_%28rede_de_anonimato%29"
+   ],
+   "licenca": "desconhecida",
+   "pagina": "https://pt.wikipedia.org/wiki/Tor_%28rede_de_anonimato%29",
+   "relevancia": null,
+   "acesso": "2026-11-30 23:40:32",
+   "baixado": false,
+   "nota": "só link e metadados; baixar passa pela quarentena item por item"
+  },
+  {
+   "tipo": "texto",
+   "url": "https://pt.wikipedia.org/wiki/The_Tor_Project",
+   "titulo": "The Tor Project – Wikipédia, a enciclopédia livre",
+   "trecho": "The Tor Project, Inc., em português Projeto Tor, é uma organização sem fins lucrativos de educação e pesquisa, baseada em organizações Massachusetts 501(c)(3), fundada pelos cientistas da computação Roger Dingledine, Nick Mathewson e cinco outros. O Projeto Tor é o principal responsável por manter o software da rede de anonimato Tor.[3]",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/The_Tor_Project"
+   ],
+   "licenca": "ver página",
+   "relevancia": 1.0,
+   "acesso": "2026-11-30 23:40:32",
+   "sha256": "6aecda12009274fae7656ff8527e5ce32429b74eb75c56ef5c1edc041aa075e2",
+   "rodada": 1,
+   "classe": "web",
+   "rota": "direta"
+  },
+  {
+   "tipo": "texto",
+   "url": "https://pt.wikipedia.org/wiki/.onion",
+   "titulo": ".onion – Wikipédia, a enciclopédia livre",
+   "trecho": "Usada pelos usuários do Tor para serviços em que tanto o usuário como o fornecedor desejam dificultar o rastreamento",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/.onion"
+   ],
+   "licenca": "ver página",
+   "relevancia": 1.0,
+   "acesso": "2026-11-30 23:40:34",
+   "sha256": "6129611e624080771ab113948057bd340c165a0f0fc92e7940b7f204c4cdbf3a",
+   "rodada": 1,
+   "classe": "web",
+   "rota": "direta"
+  },
+  {
+   "tipo": "imagem",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/7/73/Tor_logo-1.png?utm_source=pt.wikipedia.org&utm_campaign=parser&utm_content=thumbnail_unscaled",
+   "titulo": "",
+   "trecho": "",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/.onion"
+   ],
+   "licenca": "desconhecida",
+   "pagina": "https://pt.wikipedia.org/wiki/.onion",
+   "relevancia": null,
+   "acesso": "2026-11-30 23:40:36",
+   "baixado": false,
+   "nota": "só link e metadados; baixar passa pela quarentena item por item"
+  },
+  {
+   "tipo": "imagem",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/7/73/Tor_logo-1.png?utm_source=pt.wikipedia.org&utm_campaign=index&utm_content=thumbnail_unscaled",
+   "titulo": "og:image",
+   "trecho": "",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/.onion"
+   ],
+   "licenca": "desconhecida",
+   "pagina": "https://pt.wikipedia.org/wiki/.onion",
+   "relevancia": null,
+   "acesso": "2026-11-30 23:40:36",
+   "baixado": false,
+   "nota": "só link e metadados; baixar passa pela quarentena item por item"
+  },
+  {
+   "tipo": "video",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/61/Anleitung-_Der_Einstieg_ins_Darknet_mit_dem_Tor_Browser.webm/Anleitung-_Der_Einstieg_ins_Darknet_mit_dem_Tor_Browser.webm.240p.vp9.webm",
+   "titulo": "vídeo embutido",
+   "trecho": "",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/.onion"
+   ],
+   "licenca": "desconhecida",
+   "pagina": "https://pt.wikipedia.org/wiki/.onion",
+   "relevancia": null,
+   "acesso": "2026-11-30 23:40:36",
+   "baixado": false,
+   "nota": "só link e metadados; baixar passa pela quarentena item por item"
+  },
+  {
+   "tipo": "video",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/61/Anleitung-_Der_Einstieg_ins_Darknet_mit_dem_Tor_Browser.webm/Anleitung-_Der_Einstieg_ins_Darknet_mit_dem_Tor_Browser.webm.480p.vp9.webm",
+   "titulo": "vídeo embutido",
+   "trecho": "",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/.onion"
+   ],
+   "licenca": "desconhecida",
+   "pagina": "https://pt.wikipedia.org/wiki/.onion",
+   "relevancia": null,
+   "acesso": "2026-11-30 23:40:36",
+   "baixado": false,
+   "nota": "só link e metadados; baixar passa pela quarentena item por item"
+  },
+  {
+   "tipo": "video",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/61/Anleitung-_Der_Einstieg_ins_Darknet_mit_dem_Tor_Browser.webm/Anleitung-_Der_Einstieg_ins_Darknet_mit_dem_Tor_Browser.webm.1080p.vp9.webm",
+   "titulo": "vídeo embutido",
+   "trecho": "",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/.onion"
+   ],
+   "licenca": "desconhecida",
+   "pagina": "https://pt.wikipedia.org/wiki/.onion",
+   "relevancia": null,
+   "acesso": "2026-11-30 23:40:36",
+   "baixado": false,
+   "nota": "só link e metadados; baixar passa pela quarentena item por item"
+  },
+  {
+   "tipo": "texto",
+   "url": "https://pt.wikipedia.org/wiki/Whonix",
+   "titulo": "Whonix – Wikipédia, a enciclopédia livre",
+   "trecho": "O sistema operacional consiste em duas máquinas virtuais, uma estação de trabalho e uma gateway Tor, executando o sistema operacional Debian.[3][4]",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/Whonix"
+   ],
+   "licenca": "ver página",
+   "relevancia": 1.0,
+   "acesso": "2026-11-30 23:40:36",
+   "sha256": "3850fb2c9b21e697b7cce493a20cb8d4cca59b60454957698fad0caa5439e513",
+   "rodada": 1,
+   "classe": "web",
+   "rota": "direta"
+  },
+  {
+   "tipo": "imagem",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Tor-logo-2011-flat.svg/20px-Tor-logo-2011-flat.svg.png?utm_source=pt.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+   "titulo": "Rede TOR",
+   "trecho": "",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/Whonix"
+   ],
+   "licenca": "desconhecida",
+   "pagina": "https://pt.wikipedia.org/wiki/Whonix",
+   "relevancia": null,
+   "acesso": "2026-11-30 23:40:38",
+   "baixado": false,
+   "nota": "só link e metadados; baixar passa pela quarentena item por item"
+  },
+  {
+   "tipo": "imagem",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Whonix-Workstation-XFCE_16_01_2021_11_00_00.png/1280px-Whonix-Workstation-XFCE_16_01_2021_11_00_00.png?utm_source=pt.wikipedia.org&utm_campaign=index&utm_content=thumbnail",
+   "titulo": "og:image",
+   "trecho": "",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/Whonix"
+   ],
+   "licenca": "desconhecida",
+   "pagina": "https://pt.wikipedia.org/wiki/Whonix",
+   "relevancia": null,
+   "acesso": "2026-11-30 23:40:38",
+   "baixado": false,
+   "nota": "só link e metadados; baixar passa pela quarentena item por item"
+  },
+  {
+   "tipo": "texto",
+   "url": "https://pt.wikipedia.org/wiki/Tails_%28Linux%29",
+   "titulo": "Tails (Linux) – Wikipédia, a enciclopédia livre",
+   "trecho": "Tails, The Amnesic Incognito Live System, é uma distribuição Linux baseada no Debian que tem como objetivo manter a privacidade, anonimato e segurança do utilizador e burlar a censura de conteúdo em países.[3] Ele se conecta na Internet exclusivamente pela rede anônima Tor.[4] O sistema foi criado para funcionar através de CD-executável ou de USB-executável e não deixa vestígios tecnológicos, a nã",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/Tails_%28Linux%29"
+   ],
+   "licenca": "ver página",
+   "relevancia": 1.0,
+   "acesso": "2026-11-30 23:40:38",
+   "sha256": "5263953237c6a5717857422402722ac59bfa98945128f04d4c8c7d5af42f88c8",
+   "rodada": 1,
+   "classe": "web",
+   "rota": "direta"
+  },
+  {
+   "tipo": "imagem",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/TAILS_4.14_ENG_05_01_2021_15_39_25.png/1280px-TAILS_4.14_ENG_05_01_2021_15_39_25.png?utm_source=pt.wikipedia.org&utm_campaign=index&utm_content=thumbnail",
+   "titulo": "og:image",
+   "trecho": "",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/Tails_%28Linux%29"
+   ],
+   "licenca": "desconhecida",
+   "pagina": "https://pt.wikipedia.org/wiki/Tails_%28Linux%29",
+   "relevancia": null,
+   "acesso": "2026-11-30 23:40:40",
+   "baixado": false,
+   "nota": "só link e metadados; baixar passa pela quarentena item por item"
+  },
+  {
+   "tipo": "texto",
+   "url": "https://pt.wikipedia.org/wiki/Grande_Firewall_da_China",
+   "titulo": "Grande Firewall da China – Wikipédia, a enciclopédia livre",
+   "trecho": "O Grande Firewall era anteriormente operado pela SIIO, como parte do Golden Shield Project. Desde 2013, o firewall é tecnicamente operado pela Administração do Ciberespaço da China (CAC), que é a entidade responsável por traduzir o Partido Comunista Chinês e sua ideologia em especificações técnicas.[13]",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/Grande_Firewall_da_China"
+   ],
+   "licenca": "ver página",
+   "relevancia": 1.0,
+   "acesso": "2026-11-30 23:40:40",
+   "sha256": "53f623b6d1d8dfb7b960d502906e9a6b5a0940a323c35727ed3a039c27ab1c8c",
+   "rodada": 1,
+   "classe": "web",
+   "rota": "direta"
+  },
+  {
+   "tipo": "texto",
+   "url": "https://pt.wikipedia.org/wiki/Jacob_Appelbaum",
+   "titulo": "Jacob Appelbaum – Wikipédia, a enciclopédia livre",
+   "trecho": "Jacob Appelbaum (1983) é pesquisador americano de segurança de computadores. Trabalhou na Universidade de Washington e é um dos membros do núcleo do Projeto da Rede de anonimato TOR,[1][2] uma rede de software livre projetado para fornecer anonimato online.",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/Jacob_Appelbaum"
+   ],
+   "licenca": "ver página",
+   "relevancia": 1.0,
+   "acesso": "2026-11-30 23:40:42",
+   "sha256": "1f1fb91620ee68cb349dbf7e3c5647027f4508956cf8b5350e787c9d2ba1a5db",
+   "rodada": 1,
+   "classe": "web",
+   "rota": "direta"
+  },
+  {
+   "tipo": "imagem",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Jacob_Appelbaum_16.11.2019_Sintra.jpg/960px-Jacob_Appelbaum_16.11.2019_Sintra.jpg?utm_source=pt.wikipedia.org&utm_campaign=index&utm_content=thumbnail",
+   "titulo": "og:image",
+   "trecho": "",
+   "fontes": [
+    "https://pt.wikipedia.org/wiki/Jacob_Appelbaum"
+   ],
+   "licenca": "desconhecida",
+   "pagina": "https://pt.wikipedia.org/wiki/Jacob_Appelbaum",
+   "relevancia": null,
+   "acesso": "2026-11-30 23:40:44",
+   "baixado": false,
+   "nota": "só link e metadados; baixar passa pela quarentena item por item"
+  }
+ ],
+ "relatorio": {
+  "alvo": "Tor Project",
+  "rodadas": [
+   {
+    "rodada": 0,
+    "candidatos": 8,
+    "novos_achados": 0
+   },
+   {
+    "rodada": 1,
+    "paginas_lidas": 8,
+    "novos_achados_texto": 8,
+    "links_para_a_proxima": 12
+   }
+  ],
+  "paginas_lidas": 8,
+  "duplicadas_juntadas": 0,
+  "fora_do_alvo": 0,
+  "bytes_lidos": 1697042,
+  "por_decisao": {
+   "lido": 8
+  },
+  "por_fonte": {
+   "wikipedia_pt": {
+    "decisao": "lido",
+    "bytes": 3097,
+    "candidatos": 8
+   }
+  },
+  "parou_por": "teto de páginas",
+  "segundos": 21.42,
+  "achados_por_tipo": {
+   "texto": 8,
+   "imagem": 12,
+   "video": 3
+  },
+  "camada": {
+   "versao": "PESQUISADOR_CAMADA_V3_2026-11-22",
+   "paginas": 9,
+   "pedidos_de_rede": 11,
+   "bytes_lidos": 1697042,
+   "por_decisao": {
+    "lido": 9
+   }
+  }
+ }
+}
