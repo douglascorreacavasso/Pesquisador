@@ -4,7 +4,7 @@
 Acrescenta ao motor V3 (que continua intacto em V3_AMPLIACAO\\motor_pesquisa.py):
   * muito mais fontes (fontes.py: catálogo novo + fontes aprendidas), cada uma lida pelo seu "mapa";
   * andamento ao vivo (callback) e botão de parar;
-  * duplicidade em 3 níveis: mesmo texto (V3, trechos de 3 palavras), mesmo endereço normalizado (http/https, www, utm, /amp, barra final)
+  * duplicidade em 3 níveis: mesmo texto (V3, trechos de 3 palavras), mesmo endereço conservador (esquema, host, porta, caminho, consulta e fragmento)
     e mesma obra (DOI confirmado); ao juntar, guarda TODAS as fontes;
   * aprendizado: domínios que já deram achados bons sobem na fila; páginas que anunciam buscador próprio (OpenSearch) viram
     sugestão de fonte nova;
@@ -26,6 +26,7 @@ if V3 not in sys.path:
 import motor_pesquisa as mp  # noqa: E402
 from . import fontes as FT  # noqa: E402
 from .qualidade import relevancia, limite, url_valida, chave_obra
+from .procedencia import chave_url, preservar
 
 norm, tokens = mp.norm, mp.tokens
 RASTREIO = re.compile(r'^(utm_|fbclid|gclid|ref$|ref_src|igshid|mc_|si$)')
@@ -245,7 +246,7 @@ class Motor4(mp.Motor):
             rel['duplicadas_juntadas'] += 1
 
         def chaves_de(c, tipo):
-            ks = ['u:' + url_norm(c['url'])]
+            ks = ['u:' + chave_url(c['url'])]
             obra = chave_obra(c.get('chave')) or chave_obra(c['url'])
             if obra:
                 ks.append('o:' + tipo + ':' + obra)
@@ -256,9 +257,12 @@ class Motor4(mp.Motor):
                 rel['urls_invalidas'] += 1
                 return
             ks = chaves_de(c, tipo)
+            doi = chave_obra(c.get('chave')) or chave_obra(c['url'])
+            registro = dict(c, tipo=tipo, fontes=[origem], trecho=c.get('descricao') or '', doi=doi[4:] if doi else '')
             dup = next((chaves[k] for k in ks if k in chaves), None)
             if dup is not None:
                 juntar(dup, origem, c['url'], 'endereco' if ks[0] in chaves else 'obra')
+                preservar(achados[dup], registro)
                 for k in ks:
                     chaves.setdefault(k, dup)
                 return
@@ -271,6 +275,8 @@ class Motor4(mp.Motor):
                             'licenca': c.get('licenca', 'desconhecida'), 'pagina': c.get('pagina'), 'miniatura': c.get('miniatura'), 'relevancia': None,
                             'acesso': time.strftime('%Y-%m-%d %H:%M:%S'), 'baixado': False, 'dominio': (urlsplit(c['url']).hostname or ''),
                             'nota': 'só link e metadados; baixar passa pela quarentena item por item'})
+            if doi:
+                achados[-1]['doi'] = doi[4:]
             for k in ks:
                 chaves[k] = len(achados) - 1
             self._ev(fase='achado', tipo=tipo, titulo=c.get('titulo', '')[:90], fonte=origem, total=len(achados))
@@ -367,7 +373,7 @@ class Motor4(mp.Motor):
                 if not url_valida(url):
                     rel['urls_invalidas'] += 1
                     continue
-                ja = chaves.get('u:' + url_norm(url))
+                ja = chaves.get('u:' + chave_url(url))
                 if url in vistos or (ja is not None and achados[ja]['tipo'] == 'texto'):
                     continue
                 vistos.add(url)
@@ -405,20 +411,20 @@ class Motor4(mp.Motor):
                     juntar(dup, url, url, 'texto')
                     continue
                 dom['no_alvo'] += 1
-                ref = chaves.get('u:' + url_norm(url))
+                ref = chaves.get('u:' + chave_url(url))
                 trecho = self._trecho(pg['texto'], alvo_tok)
                 novo = {'tipo': 'texto', 'url': url, 'titulo': pg['titulo'], 'trecho': trecho, 'fontes': [url], 'licenca': 'ver página',
                         'relevancia': round(pont, 2), 'foco': foco, 'acesso': reg['quando'], 'sha256': reg['sha256'], 'rodada': rodada,
                         'classe': reg['classe'], 'rota': reg.get('rota'), 'dominio': host, 'descricao_site': pg.get('descricao', ''),
                         'miniatura': next((u for u, alt in pg['imagens'] if alt == 'og:image'), None), 'origem': origem}
                 if ref is not None and achados[ref]['tipo'] == 'referencia':       # a referência vira o texto completo
-                    novo['fontes'] = achados[ref]['fontes'] + [url]
+                    preservar(novo, achados[ref])
                     achados[ref] = novo
                     idx = ref
                 else:
                     achados.append(novo)
                     idx = len(achados) - 1
-                chaves['u:' + url_norm(url)] = idx
+                chaves['u:' + chave_url(url)] = idx
                 shing.append((sh, idx))
                 novos += 1
                 self._ev(fase='achado', tipo='texto', titulo=pg['titulo'][:90], fonte=host, total=len(achados))

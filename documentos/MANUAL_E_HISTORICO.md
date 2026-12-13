@@ -2,6 +2,14 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 13/12/2026 — rodada 4: procedência e identidade dos achados
+- Base 01d54d032732bee871e82a993682196586ef4541. A chave de deduplicação durante a pesquisa V4 preserva esquema, porta, caminho, consulta (inclusive ordem e valores vazios) e fragmento; normaliza host e porta padrão. Mais conservadora: algumas variantes antes unidas poderão permanecer separadas. O índice histórico SQLite não foi migrado.
+- Ao promover metadados de referência a texto, mantém fontes, endereços alternativos, DOI e registro bibliográfico anterior, sem atribuir licença de metadados ao texto integral. Duplicatas de candidatos preservam registros bibliográficos disponíveis.
+- Persistência dos campos novos no JSON extra existente, sem alteração de esquema. Dossiê exibe DOI, referências originais e endereços alternativos com links seguros, sem truncar a lista de fontes em seis itens.
+- Testes locais reais: 6 testes isolados do módulo procedencia.py, todos aprovados em Linux, incluindo IPv6, portas, fragmentos, parâmetros e preservação de metadados. Blobs Git dos arquivos testados: cc516e1103a1ac0d5ee3528dcabe328e906e473b (módulo), 7fe48c05aaa68b3c451a4be338ca0fd03e4cce8a (teste).
+- Integração com V4, banco histórico, dossiê completo, rede real e instaladores: NÃO TESTADOS. Clone direto indisponível por DNS; núcleo compartilhado permanece externo. Os números de testes de rodadas anteriores não foram revalidados.
+- Comando isolado: em PROGRAMA_V1, python -m unittest discover -s testes -p teste_procedencia.py -v.
+
 ## 13/12/2026 — rodada 3: qualidade do motor V4
 - Base 22bbc29e3e58770a40bf76fc9fac363c1a2eb191, inclui alterações recentes das telas V2. Não houve substituição do motor V3, das telas ou dos dados.
 - Filtros de termos inteiros e frases normalizadas; palavras repetidas deixam de aumentar artificialmente a relevância.

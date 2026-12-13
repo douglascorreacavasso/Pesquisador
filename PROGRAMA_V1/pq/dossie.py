@@ -30,7 +30,7 @@ table{{border-collapse:collapse;width:100%;background:#fff}}td,th{{border:1px so
     L.append('<div class="cards">' + ''.join(f'<div class="card"><span class="meta">{E(str(k))}</span><b>{E(str(v))}</b></div>' for k, v in cards) + '</div>')
     dup = rel.get('duplicados') or {}
     if dup:
-        L.append(f'<p class="meta">Duplicidade: {dup.get("texto", 0)} pelo mesmo texto, {dup.get("endereco", 0)} pelo mesmo endereço, {dup.get("obra", 0)} pela mesma obra (DOI ou título).</p>')
+        L.append(f'<p class="meta">Duplicidade: {dup.get("texto", 0)} pelo mesmo texto, {dup.get("endereco", 0)} pelo mesmo endereço, {dup.get("obra", 0)} pela mesma obra (critério da versão da pesquisa).</p>')
     por = {}
     for a in p.get('achados', []):
         por.setdefault(a['tipo'], []).append(a)
@@ -42,11 +42,16 @@ table{{border-collapse:collapse;width:100%;background:#fff}}td,th{{border:1px so
         for a in lst:
             ex = a.get('extra') or {}
             fontes = a.get('fontes') or []
+            aliases = ex.get('outros_enderecos') or []
+            refs = ex.get('referencias_originais') or []
             L.append(f'<div class="item"><b>{E(a["titulo"] or a["url"])}</b><br>{link_seguro(a["url"])}'
                      f'<div class="meta">licença: {E(a.get("licenca") or "?")} · domínio: {E(a.get("dominio") or "")} · acesso: {E(ex.get("acesso", ""))}'
                      + (f' · <b>já visto em {E(a["visto_em"])}</b>' if a.get('ja_visto') else '') + '</div>'
                      + (f'<p>{E(a.get("trecho") or "")}</p>' if a.get('trecho') else '')
-                     + (f'<div class="meta">{len(fontes)} fontes juntadas: ' + ', '.join(E(str(x)) for x in fontes[:6]) + '</div>' if len(fontes) > 1 else '')
+                     + (f'<div class="meta">{len(fontes)} fontes juntadas: ' + ', '.join(E(str(x)) for x in fontes) + '</div>' if len(fontes) > 1 else '')
+                     + (f'<p class="meta">DOI: {E(str(ex["doi"]))}</p>' if ex.get('doi') else '')
+                     + ('<details><summary>Endereços alternativos</summary><ul>' + ''.join('<li>' + link_seguro(u) + '</li>' for u in aliases) + '</ul></details>' if aliases else '')
+                     + ('<details><summary>Referências originais</summary><ul>' + ''.join('<li>' + link_seguro(r.get('url')) + ' · ' + E(str(r.get('titulo') or '')) + ' · ' + E(str(r.get('trecho') or '')) + ' · licença dos metadados: ' + E(str(r.get('licenca') or '?')) + '</li>' for r in refs if isinstance(r, dict)) + '</ul></details>' if refs else '')
                      + _foto(a.get('foto_site'), dados) + '</div>')
     if downloads:
         L.append('<h2>Downloads (quarentena)</h2><table><tr><th>Arquivo</th><th>Tipo real</th><th>Tamanho</th><th>Risco</th><th>Antivírus</th><th>Estado</th></tr>')
