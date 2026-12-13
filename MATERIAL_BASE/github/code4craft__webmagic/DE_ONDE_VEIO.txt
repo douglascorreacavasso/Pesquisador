@@ -1,0 +1,4 @@
+Origem: https://github.com/code4craft/webmagic
+Licença: Apache-2.0
+Baixado em: 17/11/2026 18:55 (zip do GitHub, sem executar nada)
+A scalable web crawler framework for Java.

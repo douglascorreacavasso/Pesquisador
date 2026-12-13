@@ -1,0 +1,4 @@
+Origem: https://github.com/D4Vinci/Scrapling
+Licença: BSD-3-Clause
+Baixado em: 17/11/2026 18:55 (zip do GitHub, sem executar nada)
+🕷️ The BEST Web Scraping framework that handles everything from a single request to a full-scale crawl! Don't be shy, join here: https://discord.gg/EMgGbDceNQ a
