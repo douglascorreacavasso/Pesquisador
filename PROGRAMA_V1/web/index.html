@@ -103,8 +103,13 @@
       <label class="campo">Foto de referência (até 20 MiB)<input id="pv-ref" type="file" accept="image/png,image/jpeg,image/webp,image/bmp"></label>
       <label class="campo">Até 12 fotos ou vídeos locais<input id="pv-candidatos" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,video/*" multiple></label>
     </div>
-    <p class="fraco">Vídeos: até 200 MiB, oito quadros amostrados. Use arquivos confiáveis; formatos dependem do navegador.</p>
+    <div class="duas">
+      <label class="campo">Profundidade da comparação de vídeo<select id="pv-densidade"><option value="8">Rápida · 8 quadros + refinamento</option><option value="24" selected>Equilibrada · 24 quadros + refinamento</option><option value="48">Detalhada · 48 quadros + refinamento</option></select></label>
+      <label class="chk"><input id="pv-giros" type="checkbox"> Considerar rotações de 90°, 180° e 270° (opcional)</label>
+    </div>
+    <p class="fraco">Vídeos: até 200 MiB, até quatro quadros adicionais perto dos melhores resultados. Use arquivos confiáveis; formatos dependem do navegador. A análise não é exaustiva.</p>
     <button class="bt forte" id="pv-comparar" data-dica="Comparar visualmente|Ordena as fotos e vídeos locais pela semelhança de cor e estrutura.">Comparar arquivos</button>
+    <button class="bt" id="pv-parar" disabled>Parar comparação</button>
     <p id="pv-status" role="status" aria-live="polite"></p><ol id="pv-lista" class="texto-longo" style="overflow-wrap:anywhere"></ol>
   </div></section>
   <!-- DOWNLOADS -->
@@ -183,6 +188,7 @@
 <script src="tour.js"></script>
 <script src="padrao.js"></script>
 <script src="visual.js"></script>
+<script src="visual_avancado.js"></script>
 <script src="visual_tela.js"></script>
 <script src="app.js"></script>
 <script id="aviso-so-no-computador">/* programa local: fora do proprio PC, manda para o aviso */

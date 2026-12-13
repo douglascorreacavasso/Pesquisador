@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const {assinatura}=require('./visual.js');
+const {girar,melhor,amostras,refinar}=require('./visual_avancado.js');
+const p=new Uint8ClampedArray(4096);
+for(let y=0;y<32;y++)for(let x=0;x<32;x++)p.set([x*8,y*8,(x+y)*4,255],4*(y*32+x));
+const a=assinatura(p);
+test('quatro giros preservam a assinatura',()=>assert.deepEqual(girar(girar(girar(girar(a,1),1),1),1),a));
+test('rotações de 90, 180 e 270 graus',()=>{for(let i=1;i<4;i++){const b=girar(a,i);assert.equal(melhor(a,b,true).nota,100);assert.equal(melhor(a,b,true).rotacao,(4-i)*90);assert.ok(melhor(a,b,false).nota<100);}});
+test('identidade prefere zero grau',()=>assert.deepEqual(melhor(a,a,true),{nota:100,rotacao:0}));
+test('amostragem crescente e dentro do vídeo',()=>{for(const n of [8,24,48]){const t=amostras(120,n);assert.equal(t.length,n);assert.ok(t.every((v,i)=>v>0&&v<120&&(!i||v>t[i-1])));}});
+test('refina os dois melhores quadros',()=>{const t=amostras(24,8);const r=refinar(24,8,[{tempo:t[0],nota:10},{tempo:t[2],nota:99},{tempo:t[5],nota:90}]);assert.deepEqual(r,[t[2]-1,t[2]+1,t[5]-1,t[5]+1]);});
+test('refinamento não repete posições nem sai dos limites',()=>{for(let i=1;i<=1000;i++){const d=i/7;const t=amostras(d,24);const r=refinar(d,24,[{tempo:t[0],nota:100},{tempo:t[23],nota:99}]);assert.ok(r.length<=4&&r.every(v=>v>0&&v<d&&!t.some(x=>x.toFixed(6)===v.toFixed(6))));assert.equal(new Set(r.map(x=>x.toFixed(6))).size,r.length);}});
+test('entradas inválidas',()=>{for(const d of [0,-1,Infinity,NaN])assert.throws(()=>amostras(d,8));assert.throws(()=>amostras(10,100));assert.deepEqual(refinar(10,8,[{tempo:NaN,nota:100}]),[]);});

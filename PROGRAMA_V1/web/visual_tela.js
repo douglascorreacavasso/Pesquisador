@@ -3,7 +3,10 @@
   'use strict';
   const el = id => document.getElementById(id);
   const ref = el('pv-ref'), candidatos = el('pv-candidatos'), bt = el('pv-comparar'), status = el('pv-status'), lista = el('pv-lista');
-  if (!ref || !candidatos || !bt || !status || !lista) return;
+  const giros=el('pv-giros'), densidade=el('pv-densidade'), parar=el('pv-parar');
+  if (!ref || !candidatos || !bt || !status || !lista || !giros || !densidade || !parar) return;
+  let parou=false;
+  parar.onclick=()=>{parou=true;parar.disabled=true;status.textContent='Parando após a leitura atual…';};
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 32;
   const ctx = canvas.getContext('2d', {willReadFrequently: true});
   const imagem = f => /^image\/(png|jpeg|webp|bmp)$/.test(f.type);
@@ -32,41 +35,53 @@
     try { await evento(m,'load',()=>m.src=u); return quadro(m); }
     finally { URL.revokeObjectURL(u); }
   }
-  async function lerVideo(f, alvo) {
+  async function lerVideo(f, alvo, rotacoes, n) {
     if (!video(f) || f.size>200*1024*1024) throw new Error('Vídeo incompatível ou acima de 200 MiB.');
     const u=URL.createObjectURL(f), m=document.createElement('video');
     m.preload='auto';m.muted=true;m.playsInline=true;
     try {
       await evento(m,'loadeddata',()=>m.src=u);
       if (!Number.isFinite(m.duration)||m.duration<=0) throw new Error('Duração indisponível.');
-      let melhor={nota:-1,tempo:0};
-      for(let i=0;i<8;i++){
-        const t=m.duration*(i+0.5)/8;
+      let melhor={nota:-1,tempo:0}, medidas=[];
+      async function medir(t){
         if(Math.abs(m.currentTime-t)>0.001) await evento(m,'seeked',()=>m.currentTime=t);
-        const nota=PQVisual.comparar(alvo,quadro(m));
-        if(nota>melhor.nota) melhor={nota,tempo:m.currentTime};
+        const r={...PQVisualAvancado.melhor(alvo,quadro(m),rotacoes),tempo:m.currentTime};
+        medidas.push(r);
+        if(r.nota>melhor.nota) melhor=r;
       }
-      return melhor;
+      for(const t of PQVisualAvancado.amostras(m.duration,n)){
+        if(parou) break;
+        await medir(t);
+      }
+      if(!parou) for(const t of PQVisualAvancado.refinar(m.duration,n,medidas)){
+        if(parou) break;
+        await medir(t);
+      }
+      if(!medidas.length) throw new Error('Comparação interrompida antes do primeiro quadro.');
+      return {...melhor,quadros:medidas.length};
     } finally { m.pause();m.removeAttribute('src');m.load();URL.revokeObjectURL(u); }
   }
   bt.onclick=async()=>{
     lista.replaceChildren();
     const f=ref.files[0], arquivos=Array.from(candidatos.files);
     if(!f||!arquivos.length||arquivos.length>12){status.textContent='Selecione uma foto e de 1 a 12 arquivos de comparação.';return;}
-    bt.disabled=ref.disabled=candidatos.disabled=true;
+    parou=false;
+    const rotacoes=giros.checked, n=Number(densidade.value);
+    bt.disabled=ref.disabled=candidatos.disabled=giros.disabled=densidade.disabled=true;
+    parar.disabled=false;
     try {
       const alvo=await lerImagem(f), resultados=[];
-      for(let i=0;i<arquivos.length;i++){
+      for(let i=0;i<arquivos.length&&!parou;i++){
         const a=arquivos[i];status.textContent='Comparando '+(i+1)+' de '+arquivos.length+'…';
         try {
-          const r=video(a)?await lerVideo(a,alvo):{nota:PQVisual.comparar(alvo,await lerImagem(a))};
+          const r=video(a)?await lerVideo(a,alvo,rotacoes,n):PQVisualAvancado.melhor(alvo,await lerImagem(a),rotacoes);
           resultados.push({nome:a.name,...r});
         }catch(e){resultados.push({nome:a.name,erro:e.message});}
       }
       resultados.sort((a,b)=>(b.nota??-1)-(a.nota??-1));
-      for(const r of resultados){const li=document.createElement('li');li.textContent=r.erro?r.nome+' — '+r.erro:r.nome+' — índice '+r.nota.toFixed(1)+'/100'+(r.tempo==null?'':' · quadro em '+r.tempo.toFixed(2)+' s');lista.append(li);}
-      status.textContent='Concluído. Índice heurístico, não probabilidade de identidade.';
+      for(const r of resultados){const li=document.createElement('li');li.textContent=r.erro?r.nome+' — '+r.erro:r.nome+' — índice '+r.nota.toFixed(1)+'/100'+(r.tempo==null?'':' · quadro em '+r.tempo.toFixed(2)+' s · '+r.quadros+' quadros')+(r.rotacao?' · giro de '+r.rotacao+'°':'');lista.append(li);}
+      status.textContent=(parou?'Interrompido. Resultados parciais.':'Concluído.')+' Índice heurístico, não probabilidade de identidade.';
     }catch(e){status.textContent=e.message;}
-    finally{bt.disabled=ref.disabled=candidatos.disabled=false;}
+    finally{bt.disabled=ref.disabled=candidatos.disabled=giros.disabled=densidade.disabled=false;parar.disabled=true;}
   };
 })();

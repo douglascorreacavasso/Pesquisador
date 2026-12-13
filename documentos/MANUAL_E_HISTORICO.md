@@ -2,6 +2,14 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 13/12/2026 — rodada 10: orientação e amostragem adaptativa
+- Base 34d1480f0c2db62368d76af35c974642dbf7eba9. Preservado visual.js original. Novo visual_avancado.js oferece comparação opcional em 0°, 90°, 180° e 270°; padrão sem rotação para evitar equivalências indesejadas. Pontuação segue heurística original, não probabilidade.
+- Na aba Vídeos, modos rápido/equilibrado/detalhado: 8/24/48 posições iniciais, mais até 4 posições próximas aos dois melhores quadros; padrão 24. Exibe orientação corretiva, instante e quantidade de amostras. Botão Parar conserva resultados já obtidos, com parada entre leituras; não interrompe imediatamente uma leitura já iniciada.
+- Testes Node 22.16.0 em Linux: 14 aprovados (7 novos e 7 da rodada anterior), incluindo 1.000 padrões visuais anteriores e 1.000 durações novas para verificação dos limites de refinamento. Comando: em PROGRAMA_V1/web, node --test teste_visual.js teste_visual_avancado.js.
+- Teste isolado em Chromium via Playwright: imagem PNG sintética girada 90° atingiu 100/100 após giro corretivo de 90°; WebM sintético de referência atingiu 100/100 em 0,04 s com 28 quadros amostrados. Cancelamento antes da primeira análise confirmou retorno a controles ativos. Houve ajustes no ambiente e no roteiro de teste (binário Chromium do sistema e acionamento de cancelamento antes de a análise rápida terminar); execução final aprovada. Não é teste em mídia real.
+- Blobs dos arquivos efetivamente testados: visual_avancado.js 1aca01af47e6ceaeaeb95ecd16fdddabe2fafa5b; teste_visual_avancado.js b768a888dfaf1148b99ae810b7d4447f5982a4e4; visual_tela.js 30f94a9b5cd587ebba96e153a44410a6162efc97. HTML integrado e aplicação completa com núcleo compartilhado ainda não testados.
+- Limitações: sem compensação de cortes, perspectiva ou ângulos arbitrários; refinamento pode perder cenas breves; codecs dependem do navegador; sem pesquisa reversa na internet. Sem alteração de dados ou quarentena. Instalação e regressão integral não homologadas.
+
 ## 13/12/2026 — rodada 9: comparação visual local
 - Base a22a28ed2511c54a0b642e64d6c56d07abf46466. Nova bancada na aba Vídeos e atalho na tela inicial. Preservado o modo Foto → vídeo por descrição.
 - Escolha uma foto e de 1 a 12 arquivos locais confiáveis, incluindo vídeos já liberados. Processamento no navegador, sem rede, sem envio ou persistência. Assinatura reduzida a 32×32 com preservação da proporção, agregada em 8×8 regiões; compara luminância centralizada e cor. Vídeos amostrados em 8 posições, melhor índice e tempo mostrados. Não é reconhecimento semântico, busca reversa na internet, prova de identidade ou análise exaustiva; pode perder quadros, não é invariante a rotação/corte. Limites: foto 20 MiB, vídeo 200 MiB; codecs dependem do navegador.
