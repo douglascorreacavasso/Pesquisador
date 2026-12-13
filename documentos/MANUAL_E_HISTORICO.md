@@ -2,6 +2,14 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 13/12/2026 — rodada 5: persistência atômica e comunicação das tarefas
+- Base a39d1b87917493c3a69904e294db6468fdc81330. Novo módulo transacoes.py usa savepoints SQLite e trava reentrante; gravações isoladas preservam commit automático e fazem rollback em falhas. O esquema e os arquivos de dados existentes não foram modificados.
+- Salvamento da pesquisa, achados, contadores e aprendizado local de fontes/domínios em uma transação. Consulta da pesquisa obtém snapshot consistente; exclusão solicitada de pesquisa e achados é atômica. Integração externa de aprendizado permanece fora da transação. Não altera a política existente de retenção de downloads.
+- Cancelamento solicitado antes de o motor estar pronto é repassado ao motor; paginação de eventos usa limite fixo para não saltar eventos acrescentados entre leitura e cálculo do cursor.
+- Testes locais isolados: 6 aprovados, 0 falhas, Linux/Python 3.13, SQLite temporário em WAL. Uma bateria inclui 100 transações concorrentes, 50 com falha intencional e rollback, 50 com commit, conferência de dados finais. O teste foi repetido após corrigir o fechamento da conexão de leitura; execução final sem ResourceWarning. Blobs testados: 75b90d2662377dc27d40fbe827090da3a93b399b (módulo) e 0655ad38b829d7dcc9da96d502d7c2f3dfa2abe9 (teste).
+- Comando: em PROGRAMA_V1, python -W error::ResourceWarning -m unittest discover -s testes -p teste_transacoes.py -v.
+- Integração completa com Banco, aplicação, cancelamento, interface, fontes reais, testes de regressão e instaladores: NÃO TESTADOS nesta rodada. Git direto indisponível por DNS; núcleo compartilhado externo permanece necessário. Não declarar homologação.
+
 ## 13/12/2026 — rodada 4: procedência e identidade dos achados
 - Base 01d54d032732bee871e82a993682196586ef4541. A chave de deduplicação durante a pesquisa V4 preserva esquema, porta, caminho, consulta (inclusive ordem e valores vazios) e fragmento; normaliza host e porta padrão. Mais conservadora: algumas variantes antes unidas poderão permanecer separadas. O índice histórico SQLite não foi migrado.
 - Ao promover metadados de referência a texto, mantém fontes, endereços alternativos, DOI e registro bibliográfico anterior, sem atribuir licença de metadados ao texto integral. Duplicatas de candidatos preservam registros bibliográficos disponíveis.

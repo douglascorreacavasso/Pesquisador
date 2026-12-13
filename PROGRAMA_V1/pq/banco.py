@@ -4,6 +4,7 @@ import json
 import sqlite3
 import threading
 import time
+from .transacoes import transacao, executar
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS pesquisas(id INTEGER PRIMARY KEY AUTOINCREMENT, alvo TEXT, quando TEXT, quero TEXT, fontes TEXT,
@@ -58,11 +59,11 @@ class Banco:
         r = self.q(sql, args)
         return r[0] if r else None
 
+    def transacao(self):
+        return transacao(self.con, self.trava)
+
     def x(self, sql, args=()):
-        with self.trava:
-            c = self.con.execute(sql, args)
-            self.con.commit()
-            return c.lastrowid
+        return executar(self.con, self.trava, sql, args)
 
     def inserir(self, tabela, d):
         d = {k: (json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v) for k, v in d.items()}

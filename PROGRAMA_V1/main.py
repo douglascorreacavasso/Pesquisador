@@ -328,6 +328,8 @@ class Pesquisador(Programa):
                     andamento({'fase': 'aviso', 'texto': 'Tor embutido: ' + ('pronto' if r.get('ok') else 'não abriu: ' + str(r.get('erro', '')))})
                 m = M4.Motor4(b, conf, andamento)
                 t['motor'] = m
+                if t['parar']:
+                    m.parar = True
                 res = m.pesquisar(alvo, quero=tuple(quero), obrigatorios=[x for x in (d.get('obrigatorios') or []) if x],
                                   excluidos=[x for x in (d.get('excluidos') or []) if x], sementes_extras=sementes)
             t['pesquisa_id'] = self._guardar(bd, alvo, quero, conf['fontes'], res, aula=t['aula'])
@@ -346,33 +348,34 @@ class Pesquisador(Programa):
     def _guardar(self, bd, alvo, quero, fontes, res, aula=False):
         rel = res.get('relatorio') or {}
         ach = res.get('achados') or []
-        pid = bd.inserir('pesquisas', {'alvo': alvo, 'quando': agora(), 'quero': list(quero), 'fontes': list(fontes), 'segundos': rel.get('segundos', 0),
-                                       'total': len(ach), 'parou_por': rel.get('parou_por', ''), 'relatorio': rel, 'estado': res.get('decisao', 'ok')})
-        novos = 0
-        for a in ach:
-            un = M4.url_norm(a['url'])
-            antes = bd.um('SELECT pesquisa_id, (SELECT alvo FROM pesquisas WHERE id=achados.pesquisa_id) alvo FROM achados WHERE url_norm=? AND pesquisa_id<>? ORDER BY id LIMIT 1', (un, pid))
-            novos += 0 if antes else 1
-            extra = {k: a.get(k) for k in ('trecho', 'pagina', 'foco', 'rodada', 'classe', 'rota', 'sha256', 'outros_enderecos', 'descricao_site', 'acesso', 'origem', 'doi', 'referencias_originais') if a.get(k)}
-            bd.inserir('achados', {'pesquisa_id': pid, 'tipo': a['tipo'], 'url': a['url'], 'url_norm': un, 'titulo': (a.get('titulo') or '')[:300],
-                                   'trecho': (a.get('trecho') or '')[:600], 'fontes': a.get('fontes') or [], 'licenca': a.get('licenca') or '',
-                                   'miniatura': a.get('miniatura') or '', 'dominio': a.get('dominio') or (urlsplit(a['url']).hostname or ''),
-                                   'relevancia': a.get('relevancia'), 'ja_visto': 1 if antes else 0,
-                                   'visto_em': f"pesquisa {antes['pesquisa_id']} ({antes['alvo']})" if antes else '', 'extra': extra})
-        bd.atualizar('pesquisas', pid, {'novos': novos})
-        # aprendizado: domínios e fontes
-        for host, v in (rel.get('dominios') or {}).items():
-            r = bd.um('SELECT lidas, no_alvo FROM dominios WHERE host=?', (host,)) or {'lidas': 0, 'no_alvo': 0}
-            li, na = r['lidas'] + v.get('lidas', 0), r['no_alvo'] + v.get('no_alvo', 0)
-            nota = round(na / li, 3) if li >= 2 else 0
-            bd.x('INSERT INTO dominios(host,lidas,no_alvo,nota,ultima) VALUES(?,?,?,?,?) ON CONFLICT(host) DO UPDATE SET lidas=?, no_alvo=?, nota=?, ultima=?',
-                 (host, li, na, nota, agora(), li, na, nota, agora()))
-        for nome, v in (rel.get('por_fonte') or {}).items():
-            ok = 1 if v.get('decisao') in ('lido', 'lido_truncado') else 0
-            bd.x('INSERT INTO uso_fontes(nome,usos,ok,candidatos,ultimo,decisao) VALUES(?,1,?,?,?,?) ON CONFLICT(nome) DO UPDATE SET usos=usos+1, ok=ok+?, '
-                 'candidatos=candidatos+?, ultimo=?, decisao=?', (nome, ok, v.get('candidatos', 0), agora(), v.get('decisao', ''), ok, v.get('candidatos', 0), agora(), v.get('decisao', '')))
-        for u in rel.get('fontes_sugeridas') or []:
-            bd.x('INSERT OR IGNORE INTO fontes_sugeridas(url, pesquisa_id, quando) VALUES(?,?,?)', (u, pid, agora()))
+        with bd.transacao():
+            pid = bd.inserir('pesquisas', {'alvo': alvo, 'quando': agora(), 'quero': list(quero), 'fontes': list(fontes), 'segundos': rel.get('segundos', 0),
+                                           'total': len(ach), 'parou_por': rel.get('parou_por', ''), 'relatorio': rel, 'estado': res.get('decisao', 'ok')})
+            novos = 0
+            for a in ach:
+                un = M4.url_norm(a['url'])
+                antes = bd.um('SELECT pesquisa_id, (SELECT alvo FROM pesquisas WHERE id=achados.pesquisa_id) alvo FROM achados WHERE url_norm=? AND pesquisa_id<>? ORDER BY id LIMIT 1', (un, pid))
+                novos += 0 if antes else 1
+                extra = {k: a.get(k) for k in ('trecho', 'pagina', 'foco', 'rodada', 'classe', 'rota', 'sha256', 'outros_enderecos', 'descricao_site', 'acesso', 'origem', 'doi', 'referencias_originais') if a.get(k)}
+                bd.inserir('achados', {'pesquisa_id': pid, 'tipo': a['tipo'], 'url': a['url'], 'url_norm': un, 'titulo': (a.get('titulo') or '')[:300],
+                                       'trecho': (a.get('trecho') or '')[:600], 'fontes': a.get('fontes') or [], 'licenca': a.get('licenca') or '',
+                                       'miniatura': a.get('miniatura') or '', 'dominio': a.get('dominio') or (urlsplit(a['url']).hostname or ''),
+                                       'relevancia': a.get('relevancia'), 'ja_visto': 1 if antes else 0,
+                                       'visto_em': f"pesquisa {antes['pesquisa_id']} ({antes['alvo']})" if antes else '', 'extra': extra})
+            bd.atualizar('pesquisas', pid, {'novos': novos})
+            # aprendizado: domínios e fontes
+            for host, v in (rel.get('dominios') or {}).items():
+                r = bd.um('SELECT lidas, no_alvo FROM dominios WHERE host=?', (host,)) or {'lidas': 0, 'no_alvo': 0}
+                li, na = r['lidas'] + v.get('lidas', 0), r['no_alvo'] + v.get('no_alvo', 0)
+                nota = round(na / li, 3) if li >= 2 else 0
+                bd.x('INSERT INTO dominios(host,lidas,no_alvo,nota,ultima) VALUES(?,?,?,?,?) ON CONFLICT(host) DO UPDATE SET lidas=?, no_alvo=?, nota=?, ultima=?',
+                     (host, li, na, nota, agora(), li, na, nota, agora()))
+            for nome, v in (rel.get('por_fonte') or {}).items():
+                ok = 1 if v.get('decisao') in ('lido', 'lido_truncado') else 0
+                bd.x('INSERT INTO uso_fontes(nome,usos,ok,candidatos,ultimo,decisao) VALUES(?,1,?,?,?,?) ON CONFLICT(nome) DO UPDATE SET usos=usos+1, ok=ok+?, '
+                     'candidatos=candidatos+?, ultimo=?, decisao=?', (nome, ok, v.get('candidatos', 0), agora(), v.get('decisao', ''), ok, v.get('candidatos', 0), agora(), v.get('decisao', '')))
+            for u in rel.get('fontes_sugeridas') or []:
+                bd.x('INSERT OR IGNORE INTO fontes_sugeridas(url, pesquisa_id, quando) VALUES(?,?,?)', (u, pid, agora()))
         if not aula:
             self.aprender(f'pesquisa: {alvo}', [('alvo:' + alvo[:60], alvo, 'pesquisa')] +
                           [('dominio:' + h, h, 'fontes') for h, v in list((rel.get('dominios') or {}).items())[:12] if v.get('no_alvo')],
@@ -383,8 +386,10 @@ class Pesquisador(Programa):
         t = self.tarefas.get(d.get('id'))
         if not t:
             raise ValueError('tarefa não existe (o programa foi reaberto?)')
-        desde = int(d.get('desde') or 0)
-        return {'eventos': t['eventos'][desde:], 'n': len(t['eventos']), 'fim': t['fim'], 'erro': t['erro'], 'pesquisa_id': t['pesquisa_id'],
+        fim = t['fim']
+        n = len(t['eventos'])
+        desde = max(0, min(n, int(d.get('desde') or 0)))
+        return {'eventos': t['eventos'][desde:n], 'n': n, 'fim': fim, 'erro': t['erro'], 'pesquisa_id': t['pesquisa_id'],
                 'segundos': round(time.time() - t['inicio'], 1)}
 
     def a_parar(self, d):
@@ -397,16 +402,18 @@ class Pesquisador(Programa):
 
     def a_pesquisa(self, d):
         bd = self._bd(d)
-        p = bd.um('SELECT * FROM pesquisas WHERE id=?', (d['id'],))
-        if not p:
-            raise ValueError('pesquisa não encontrada')
-        p['achados'] = bd.q('SELECT * FROM achados WHERE pesquisa_id=? ORDER BY id', (d['id'],))
+        with bd.transacao():
+            p = bd.um('SELECT * FROM pesquisas WHERE id=?', (d['id'],))
+            if not p:
+                raise ValueError('pesquisa não encontrada')
+            p['achados'] = bd.q('SELECT * FROM achados WHERE pesquisa_id=? ORDER BY id', (d['id'],))
         return p
 
     def a_pesquisa_apagar(self, d):
         bd = self._bd(d)
-        bd.x('DELETE FROM achados WHERE pesquisa_id=?', (d['id'],))
-        bd.x('DELETE FROM pesquisas WHERE id=?', (d['id'],))
+        with bd.transacao():
+            bd.x('DELETE FROM achados WHERE pesquisa_id=?', (d['id'],))
+            bd.x('DELETE FROM pesquisas WHERE id=?', (d['id'],))
         return {'ok': True}
 
     def a_pesquisa_exemplo(self, d):
