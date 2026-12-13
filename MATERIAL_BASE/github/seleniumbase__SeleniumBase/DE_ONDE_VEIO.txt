@@ -1,0 +1,4 @@
+Origem: https://github.com/seleniumbase/SeleniumBase
+Licença: MIT
+Baixado em: 17/11/2026 18:55 (zip do GitHub, sem executar nada)
+📊 Blazing fast Python framework for web crawling, testing, scraping, and stealth. Supports pytest. Bypasses bot-detection with CDP Mode. Compatible with Playwri

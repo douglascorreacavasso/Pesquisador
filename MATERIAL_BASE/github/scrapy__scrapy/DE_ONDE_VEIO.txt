@@ -1,0 +1,4 @@
+Origem: https://github.com/scrapy/scrapy
+Licença: BSD-3-Clause
+Baixado em: 17/11/2026 18:55 (zip do GitHub, sem executar nada)
+Scrapy, a fast high-level web crawling & scraping framework for Python.
