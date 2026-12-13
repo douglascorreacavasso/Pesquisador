@@ -2,12 +2,19 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 13/12/2026 — rodada 2: organização e integridade da quarentena
+- Reorganização lógica antes da alteração: mapa de manutenção em [ESTRUTURA.md](ESTRUTURA.md), regras de exclusão de dados gerados e preservação dos caminhos ativos.
+- Liberação de arquivo: confinamento à quarentena real/aula, verificação de SHA-256 dos bytes copiados antes de disponibilizar, nomes reservados do Windows, extensão restrita, publicação sem sobrescrever e remoção de temporário. Mantida a confirmação de risco alto existente; hash não é antivírus.
+- 9 testes unitários em Linux, todos aprovados (incluindo 24 operações concorrentes em um teste); 0 falhas, 0 ignorados. Módulo e testes isolados, não aplicação completa. Hashes SHA-256 dos arquivos testados: liberacao.py 7ab190e2759cc1a9b982a983e911ba3c2920d5ab82dd11cf096ee5fa126aadfe; teste_liberacao.py 1206e4e3f4f74782af2694a3502d77991d4611fa32c74e902abe6eeecbdcbdaf.
+- Limitações: publicação por hard link exige sistema de arquivos compatível (falha sem liberar se indisponível); Windows/macOS, API, interface e regressão integral NÃO TESTADOS. O núcleo compartilhado continua externo. Git direto indisponível por DNS neste ambiente.
+- Atenção: bancos reais e WAL/SHM estão rastreados em repositório público. Não foram apagados, migrados ou lidos. Revisão de privacidade e backup são prioritários.
+
 ## 13/12/2026 — rodada de segurança e protocolo
 Base: 90dbfd29cfaff0045f8fe3605b4bb29dbbe4b41c. Mantidos PROGRAMA_V1, V3_AMPLIACAO, TELAS_V2, MATERIAL_BASE e dados existentes.
 - Dossiê: links de protocolos não HTTP(S), URLs com credenciais, controles, portas inválidas e barras invertidas deixam de ser clicáveis. Texto continua escapado.
 - Fotos: confinamento por caminho real, limite individual de 5 MiB e verificação da assinatura PNG. Isso não é validação integral de imagem nem antivírus.
 - Criados README bilíngue, página de apresentação e teste de regressão dedicado. Não foram inseridos downloads fictícios.
-- Teste local do novo módulo isolado: 5 testes unittest, 5 aprovados, Linux; URLs inválidas, escape HTML, arquivo ausente, excesso de tamanho, traversal e symlink. Integração do dossiê com interface real ainda NÃO TESTADA.
+- Foram adicionados 5 testes unittest para URLs inválidas, escape HTML, arquivo ausente, excesso de tamanho, traversal e symlink. A execução anterior não tem log verificável neste registro; classificada como NÃO TESTADA até nova execução. Integração do dossiê também NÃO TESTADA.
 - GitHub Actions, instalação, atualização, interface real, fontes online, segurança integral e regressões completas: NÃO TESTADOS nesta rodada. O núcleo externo não está na raiz do repositório; clone direto do container sem resolução DNS. Releases consultados: nenhum. Nenhum instalador homologado.
 
 ## Arquitetura e uso
@@ -28,4 +35,4 @@ Teste isolado: a partir de PROGRAMA_V1, executar `python -m unittest discover -s
 Ver [ESTADO.md](../ESTADO.md), [DESENHO.md](../DESENHO.md) e [feedback de 02/12](../PEDIDOS_DO_DOUG_02DEZ.md). Esses arquivos foram preservados.
 
 ## English status
-Development build, not certified. Five isolated helper tests passed locally on Linux. Full app integration, live sources, installation and cross-platform support remain untested. No verified compiled release. See the source tree and original history.
+Development build, not certified. Nine isolated quarantine release tests passed locally on Linux. Previous dossier test execution has no verified log. Full app integration, live sources, installation and cross-platform support remain untested. No verified compiled release. See the source tree and original history.

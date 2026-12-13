@@ -6,6 +6,7 @@ Pesquisa local em profundidade de textos, referências, imagens, vídeos, progra
 
 - [Página de apresentação](index.html)
 - [Manual técnico e situação da homologação](documentos/MANUAL_E_HISTORICO.md)
+- [Mapa de estrutura e proteção de dados locais](documentos/ESTRUTURA.md)
 - [Objetivo original](DESENHO.md) · [Histórico anterior](ESTADO.md) · [Feedback](PEDIDOS_DO_DOUG_02DEZ.md)
 - [Código V4](PROGRAMA_V1/) · [Camada V3](V3_AMPLIACAO/) · [Material de referência](MATERIAL_BASE/INDICE.md)
 
