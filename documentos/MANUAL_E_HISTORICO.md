@@ -2,6 +2,13 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 13/12/2026 — rodada 7: validação da rede
+- Base ffe004699bfb7389e59698a8c243edf6a16c2b03. Novo módulo regras_rede.py, utilizado pela camada V3/V4: valida URL, host IDNA e porta; codifica caracteres Unicode no alvo HTTP sem duplicar escapes existentes; restringe dispensa de robots por esquema, host, porta e limite de caminho; exige IP/faixa explicitamente autorizado para loopback, link-local, multicast e outros IPs sensíveis.
+- Bloqueio de rebaixamento HTTPS em redirecionamentos, TLS mínimo 1.2, fechamento de socket em falha de negociação e limpeza da rota ativa em erro. Exceções inesperadas viram erro_interno sem interromper a pesquisa inteira.
+- Testes locais executados do módulo puro em Linux: 6 testes, todos aprovados na execução final, com 20.000 verificações negativas de escopo em um teste. Primeira execução: 1 falha por valor IDNA esperado incorreto no teste; corrigida a expectativa e repetida a bateria. Blobs dos arquivos executados: 306bea323be3b516686ad841b602a6e4f4b92c1f e 40baa0956b56f07566a998c71998c160dcc8a9e7.
+- Comando: em V3_AMPLIACAO, python -m unittest -v teste_regras_rede.
+- Integração da camada, DNS/proxy/TLS reais, regressões históricas e instaladores NÃO TESTADOS. Ainda faltam revisão de redirecionamentos com robots a cada salto, ambiguidades de caminho, DNS remoto via proxy, prazo absoluto, Retry-After e demais apontamentos de 07/12. Não é homologação de segurança. Não houve alteração de dados ou ampliação de permissões.
+
 ## 13/12/2026 — rodada 6: extração de mídias
 - Base d8962350296bb4893c6d1045a7fcaf4d4744bfe2. Novo parser complementar de HTML estático, sem execução de JavaScript ou acesso à rede, integrado ao V4 independentemente de lxml. A extração rica continua disponível para título, texto e links.
 - Reconhece data-src/data-lazy-src, metadados sociais, fontes de vídeo tipadas, links de manifestos HLS/DASH e descrição; evita interpretar indiscriminadamente tags source de áudio/imagem como vídeo. Consolida URLs exatas e descarta protocolos inválidos. Mantém a rede e a quarentena existentes.

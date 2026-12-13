@@ -38,6 +38,7 @@ import struct
 import time
 from urllib import robotparser
 from urllib.parse import urljoin, urlsplit
+from regras_rede import separar, host_ascii, dispensa, alvo_http, ip_sensivel
 
 VERSAO = 'PESQUISADOR_CAMADA_V3_2026-11-22'
 
@@ -115,22 +116,14 @@ def classificar_url(url, cfg=None, resolver=None, porta_padrao=None):
     """Devolve {'classe': web|onion|lan|bloqueado, 'host', 'porta', 'tls', 'ips', 'motivo'}. Não faz pedido de rede (só DNS)."""
     cfg = {**CONFIG_PADRAO, **(cfg or {})}
     resolver = resolver or _resolver_padrao
-    sp = urlsplit(url)
-    r = {'classe': 'bloqueado', 'host': sp.hostname, 'porta': None, 'tls': sp.scheme == 'https', 'ips': [], 'motivo': ''}
-    if sp.scheme not in ('http', 'https'):
-        r['motivo'] = 'só http e https'
-        return r
-    if sp.username or sp.password:
-        r['motivo'] = 'credenciais dentro do endereço não são aceitas'
-        return r
-    host = (sp.hostname or '').lower().rstrip('.')
-    if not host:
-        r['motivo'] = 'endereço sem nome de site'
-        return r
+    r = {'classe': 'bloqueado', 'host': None, 'porta': None, 'tls': False, 'ips': [], 'motivo': ''}
     try:
+        sp = separar(url)
+        host = host_ascii(sp.hostname)
         porta = sp.port or (443 if sp.scheme == 'https' else 80)
-    except ValueError:
-        r['motivo'] = 'porta inválida'
+        r['tls'] = sp.scheme == 'https'
+    except (ValueError, UnicodeError):
+        r['motivo'] = 'endereço inválido ou não permitido'
         return r
     r['host'], r['porta'] = host, porta
     if host.endswith('.onion'):
@@ -147,7 +140,17 @@ def classificar_url(url, cfg=None, resolver=None, porta_padrao=None):
         r['motivo'] = f'nome não resolve ({e.detalhe})'
         return r
     r['ips'] = ips
-    privados = [i for i in ips if not ipaddress.ip_address(i).is_global]
+    if not ips:
+        r['motivo'] = 'nome sem endereços IP'
+        return r
+    try:
+        privados = [i for i in ips if ip_sensivel(i) or not ipaddress.ip_address(i).is_global]
+        if any(ip_sensivel(i) and not _na_lista(i, cfg['lan_lista_branca']) for i in ips):
+            r['motivo'] = 'IP sensível exige autorização explícita por IP ou faixa'
+            return r
+    except (ValueError, TypeError):
+        r['motivo'] = 'resposta DNS inválida'
+        return r
     if privados:
         if len(privados) != len(ips):
             r['motivo'] = 'nome resolve para endereço público E local ao mesmo tempo (suspeito)'
@@ -274,9 +277,15 @@ class _Conn(http.client.HTTPConnection):
 
     def connect(self):
         s = self._fabrica()
-        if self._tls:
-            s = ssl.create_default_context().wrap_socket(s, server_hostname=self.host)   # certificado SEMPRE verificado
-        self.sock = s
+        try:
+            if self._tls:
+                ctx = ssl.create_default_context()
+                ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+                s = ctx.wrap_socket(s, server_hostname=self.host)
+            self.sock = s
+        except BaseException:
+            s.close()
+            raise
 
 
 class Buscador:
@@ -355,13 +364,16 @@ class Buscador:
             self.pedidos += 1
             conn = _Conn(c['host'], c['porta'], self._fabrica(c), c['tls'], self.cfg['timeout'])
             try:
-                path = (urlsplit(atual).path or '/') + (('?' + urlsplit(atual).query) if urlsplit(atual).query else '')
+                path = alvo_http(atual)
                 conn.request('GET', path, headers={'User-Agent': self.cfg['user_agent'], 'Accept-Encoding': 'identity',
                                                    'Accept': '*/*', 'DNT': '1', 'Connection': 'close'})
                 resp = conn.getresponse()
                 cab = {k.lower(): v for k, v in resp.getheaders()}
                 if resp.status in (301, 302, 303, 307, 308) and cab.get('location'):
-                    atual = urljoin(atual, cab['location'])
+                    proximo = urljoin(atual, cab['location'])
+                    if c['tls'] and urlsplit(proximo).scheme != 'https':
+                        raise ErroRede('redirecionamento_bloqueado', 'rebaixamento de HTTPS não permitido')
+                    atual = proximo
                     continue
                 tipo = cab.get('content-type', '').split(';')[0].strip().lower()
                 corpo, truncado = b'', False
@@ -388,7 +400,7 @@ class Buscador:
 
     # -- robots.txt (RFC 9309)
     def _pode_entrar(self, url, classe):
-        if not self.cfg['respeitar_robots'] or any(url.startswith(x) for x in self.cfg['robots_dispensado']):
+        if not self.cfg['respeitar_robots'] or dispensa(url, self.cfg['robots_dispensado']):
             return True
         sp = urlsplit(url)
         chave = (sp.scheme, sp.hostname, sp.port)
@@ -471,6 +483,10 @@ class Buscador:
                 reg['decisao'] = f'status_{r["status"]}'
         except ErroRede as e:
             reg['decisao'], reg['detalhe'] = e.tipo, e.detalhe
+        except Exception as e:
+            reg['decisao'], reg['detalhe'] = 'erro_interno', type(e).__name__
+        finally:
+            self._rota_atual = None
         reg['segundos'] = round(time.time() - t0, 3)
         self.registro.append({k: v for k, v in reg.items() if k != 'corpo'})
         return reg
