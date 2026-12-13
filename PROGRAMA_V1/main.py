@@ -16,12 +16,22 @@ import uuid
 from urllib.parse import quote, urlsplit
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-NUCLEO = os.path.abspath(os.path.join(AQUI, '..', '..', '_COMUM', '_NUCLEO_ROBOS'))
+NUCLEO = os.environ.get('PESQUISADOR_NUCLEO_DIR') or os.path.abspath(os.path.join(AQUI, '..', '..', '_COMUM', '_NUCLEO_ROBOS'))
 V3 = os.path.abspath(os.path.join(AQUI, '..', 'V3_AMPLIACAO'))
 for p in (NUCLEO, AQUI, V3):
     if p not in sys.path:
         sys.path.insert(0, p)
-from nucleo_app import Programa, preparar_saida_sem_console, ja_aberto  # noqa: E402
+try:
+    from nucleo_app import Programa, preparar_saida_sem_console, ja_aberto  # noqa: E402
+except ModuleNotFoundError as _erro_nucleo:
+    if getattr(_erro_nucleo, 'name', '') != 'nucleo_app':
+        raise
+    sys.stderr.write(
+        "Nucleo comum (nucleo_app) nao encontrado em:\n  %s\n"
+        "Este programa abre a janela pelo _NUCLEO_ROBOS.\n"
+        "Aponte a pasta com a variavel PESQUISADOR_NUCLEO_DIR, ou copie\n"
+        "a pasta _COMUM/_NUCLEO_ROBOS para dois niveis acima de PROGRAMA_V1.\n" % NUCLEO)
+    raise SystemExit(2)
 import camada_busca as cb  # noqa: E402
 import configuracao as CF3  # noqa: E402
 from pq import aula as AU  # noqa: E402
