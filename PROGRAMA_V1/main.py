@@ -47,6 +47,7 @@ from pq.registro_tarefas import RegistroTarefas  # noqa: E402
 from pq.vagas import VagasPesquisa  # noqa: E402
 from pq import sessoes as SS  # noqa: E402
 from pq import checkpoints as CP  # noqa: E402
+from pq import rapida as PR  # noqa: E402
 from pq import recuperacao as RC  # noqa: E402
 
 PORTA = int(os.environ.get('PQ_PORTA', '47910'))
@@ -713,10 +714,22 @@ class Pesquisador(Programa):
         limite_resposta = inteiro(d.get('limite'), 60, 1, 1000, 'limite')
         conf = {'fontes': fontes, **limites(d, c, rapida=True), 'chaves': c['chaves'], 'catalogo': self.catalogo(bd),
                 'dominios_bons': {r['host']: r['nota'] for r in bd.q('SELECT host, nota FROM dominios WHERE nota>0')}}
-        with self.vagas_pesquisa.ocupar(d.get('aula')):
-            res = AU.pesquisar(alvo, lambda e: None, lambda: False) if d.get('aula') else M4.Motor4(self.buscador(c), conf).pesquisar(alvo, quero=tuple(quero))
-            avisos = []
-            pid = self._guardar(bd, alvo + (f' [{d.get("quem")}]' if d.get('quem') else ''), quero, fontes, res, aula=bool(d.get('aula')), avisar=avisos.append)
+        aula = bool(d.get('aula'))
+
+        def buscar(andamento):
+            if aula:
+                return AU.pesquisar(alvo, lambda e: None, lambda: False)
+            motor = M4.Motor4(self.buscador(c), conf,
+                              lambda ev: andamento(getattr(motor, '_parcial', None)))
+            return motor.pesquisar(alvo, quero=tuple(quero))
+
+        def guardar(res, avisos, sessao):
+            return self._guardar(bd, alvo + (f' [{d.get("quem")}]' if d.get('quem') else ''),
+                                 quero, fontes, res, aula=aula, avisar=avisos.append, sessao=sessao)
+
+        with self.vagas_pesquisa.ocupar(aula):
+            pid, res, avisos = PR.executar(bd, uuid.uuid4().hex, self.instancia_pesquisa, alvo,
+                                           agora, buscar, guardar, aula=aula)
             rel = res.get('relatorio') or {}
             return {'pesquisa_id': pid, 'avisos': avisos, 'achados': res.get('achados', [])[:limite_resposta],
                     'resumo': {k: rel.get(k) for k in ('segundos', 'paginas_lidas', 'achados_por_tipo', 'duplicadas_juntadas', 'parou_por', 'por_fonte')}}
