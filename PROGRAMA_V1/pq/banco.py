@@ -7,6 +7,7 @@ import time
 from .transacoes import transacao, executar
 from .sessoes import ESQUEMA as ESQUEMA_SESSOES
 from .checkpoints import ESQUEMA as ESQUEMA_CHECKPOINTS
+from .recuperacao import ESQUEMA as ESQUEMA_RECUPERACAO
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS pesquisas(id INTEGER PRIMARY KEY AUTOINCREMENT, alvo TEXT, quando TEXT, quero TEXT, fontes TEXT,
@@ -41,7 +42,7 @@ class Banco:
         self.con = sqlite3.connect(caminho, check_same_thread=False, timeout=15)
         self.con.row_factory = sqlite3.Row
         self.con.execute('PRAGMA journal_mode=WAL')
-        self.con.executescript(ESQUEMA + ESQUEMA_SESSOES + ESQUEMA_CHECKPOINTS)
+        self.con.executescript(ESQUEMA + ESQUEMA_SESSOES + ESQUEMA_CHECKPOINTS + ESQUEMA_RECUPERACAO)
         self.con.commit()
 
     def _lin(self, r):

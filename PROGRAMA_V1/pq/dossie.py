@@ -44,10 +44,14 @@ table{{border-collapse:collapse;width:100%;background:#fff}}td,th{{border:1px so
     if aula:
         L.append('<p class="aviso"><b>DADOS FICTÍCIOS DO MODO AULA.</b> Nada aqui é real.</p>')
     L.append(f'<h1>Dossiê: {E(p["alvo"])}</h1><p class="sub">Pesquisa nº {p["id"]} · {E(p["quando"])} · feita pelo Pesquisador V4</p>')
+    if p.get('estado') == 'recuperada_parcial':
+        L.append('<p class="aviso"><b>CHECKPOINT PARCIAL RECUPERADO.</b> Não representa uma pesquisa concluída. Tempo, escopo e cobertura originais não registrados; novos indica a comparação com o histórico na importação.</p>')
     cards = [('Tempo', f'{rel.get("segundos", p.get("segundos", 0))} s'), ('Páginas lidas', rel.get('paginas_lidas', 0)),
              ('Achados', p.get('total', 0)), ('Novos (nunca vistos)', p.get('novos', 0)), ('Duplicados juntados', rel.get('duplicadas_juntadas', 0)),
              ('Fora do alvo', rel.get('fora_do_alvo', 0) + rel.get('midia_fora_do_alvo', 0)), ('Lido (bytes)', f'{rel.get("bytes_lidos", 0):,}'.replace(',', '.')),
              ('Parou por', rel.get('parou_por', ''))]
+    if p.get('estado') == 'recuperada_parcial':
+        cards = [('Achados recuperados', p.get('total', 0)), ('Novos na importação', p.get('novos', 0))]
     L.append('<div class="cards">' + ''.join(f'<div class="card"><span class="meta">{E(str(k))}</span><b>{E(str(v))}</b></div>' for k, v in cards) + '</div>')
     dup = rel.get('duplicados') or {}
     if dup:

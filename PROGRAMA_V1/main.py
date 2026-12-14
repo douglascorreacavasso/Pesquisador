@@ -47,6 +47,7 @@ from pq.registro_tarefas import RegistroTarefas  # noqa: E402
 from pq.vagas import VagasPesquisa  # noqa: E402
 from pq import sessoes as SS  # noqa: E402
 from pq import checkpoints as CP  # noqa: E402
+from pq import recuperacao as RC  # noqa: E402
 
 PORTA = int(os.environ.get('PQ_PORTA', '47910'))
 VERSAO = '4.0'
@@ -165,7 +166,7 @@ class Pesquisador(Programa):
                 'ultimas': bd.q('SELECT id, alvo, quando, total, novos, segundos FROM pesquisas ORDER BY id DESC LIMIT 6')}
 
     def a_recentes(self, d):
-        return self._bd(d).q('SELECT id, alvo, quando, total, segundos, exemplo FROM pesquisas ORDER BY id DESC LIMIT 20')
+        return self._bd(d).q('SELECT id, alvo, quando, total, segundos, exemplo, estado FROM pesquisas ORDER BY id DESC LIMIT 20')
 
     # ---- fontes
     def _todas_fontes(self, bd):
@@ -423,6 +424,9 @@ class Pesquisador(Programa):
         if not aula:
             registrar_aprendizado(self.aprender, alvo, rel.get('dominios') or {}, avisar)
         return pid
+
+    def a_checkpoint_importar(self, d):
+        return RC.importar(self._bd(d), d.get('id'), self.instancia_pesquisa, M4.url_norm)
 
     def a_checkpoint_recuperar(self, d):
         return CP.recuperar(self._bd(d), d.get('id'), self.instancia_pesquisa)
@@ -728,7 +732,7 @@ class Pesquisador(Programa):
         with self.vagas_pesquisa.ocupar(True):
             with self.ba.trava:
                 self.ba.con.executescript('DELETE FROM pesquisas; DELETE FROM achados; DELETE FROM downloads; DELETE FROM fontes_aprendidas; DELETE FROM fontes_sugeridas; '
-                                          'DELETE FROM dominios; DELETE FROM uso_fontes; DELETE FROM cfg; DELETE FROM checkpoints_pesquisa; DELETE FROM sessoes_pesquisa;')
+                                          'DELETE FROM dominios; DELETE FROM uso_fontes; DELETE FROM cfg; DELETE FROM importacoes_checkpoint; DELETE FROM checkpoints_pesquisa; DELETE FROM sessoes_pesquisa;')
                 self.ba.con.commit()
             self._semear_aula()
         return {'ok': True}

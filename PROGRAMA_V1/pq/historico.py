@@ -29,6 +29,9 @@ def _escopo(anterior, atual):
     diferencas, desconhecidos = [], []
     for k in ('alvo', 'quero', 'fontes'):
         x, y = anterior.get(k), atual.get(k)
+        if k != 'alvo' and any(p.get('estado') == 'recuperada_parcial' for p in (anterior, atual)):
+            desconhecidos.append(k)
+            continue
         if k == 'alvo':
             valido = lambda v: isinstance(v, str) and bool(v.strip())
         else:

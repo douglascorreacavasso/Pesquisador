@@ -108,9 +108,22 @@ $('#p-recuperar').onclick = () => tentar(recuperarAcompanhamento);
 $('#p-pendentes').onclick = () => tentar(async () => {
   const aula = emAula(), lista = await api('sessoes_pendentes', { aula });
   if (aula !== emAula()) return;
-  modal('<h2>Sessões sem conclusão</h2><p>Até 50 registros recentes de falhas ou pesquisas sem confirmação de salvamento. Outra instância pode ainda estar ativa. Quando disponível, exporte o último checkpoint parcial em JSON. O arquivo pode conter URLs e informações privadas; mantenha-o local.</p>' +
-    (lista.length ? '<ul class="texto-longo">' + lista.map((x,i) => '<li><b>'+esc(x.alvo)+'</b><br>'+esc(x.iniciada)+' · '+(x.estado === 'falha' ? 'Falha registrada' : 'Sem confirmação de salvamento')+'<br><button class="bt" data-cp="'+i+'">Exportar checkpoint JSON</button></li>').join('')+'</ul>' : '<p>Nenhuma sessão sem conclusão registrada neste modo.</p>'));
-  $$('#modal-corpo [data-cp]').forEach(b => b.onclick = () => tentar(async () => {
+  modal('<h2>Sessões sem conclusão</h2><p>Até 50 registros recentes de falhas ou pesquisas sem confirmação de salvamento. Outra instância pode ainda estar ativa. Quando disponível, exporte o último checkpoint parcial em JSON ou importe uma cópia para o histórico. Importar não retoma a pesquisa nem atualiza o aprendizado. O arquivo pode conter URLs e informações privadas; mantenha-o local.</p>' +
+    (lista.length ? '<ul class="texto-longo">' + lista.map((x,i) => '<li><b>'+esc(x.alvo)+'</b><br>'+esc(x.iniciada)+' · '+(x.estado === 'falha' ? 'Falha registrada' : 'Sem confirmação de salvamento')+'<br><button class="bt" data-cp="'+i+'">Exportar checkpoint JSON</button> <button class="bt" data-importar-cp="'+i+'">Importar parcial no histórico</button></li>').join('')+'</ul>' : '<p>Nenhuma sessão sem conclusão registrada neste modo.</p>'));
+  $('#modal-corpo [data-importar-cp]').forEach(b => b.onclick = () => tentar(async () => {
+    if (aula !== emAula()) throw new Error('Modo alterado. Reabra as sessões.');
+    if (!confirm('Importar uma cópia parcial no histórico? A pesquisa original e o checkpoint serão preservados.')) return;
+    b.disabled = true;
+    try {
+      const x = lista[Number(b.dataset.importarCp)];
+      const r = await api('checkpoint_importar', {id: x.id, aula});
+      if (aula !== emAula()) return;
+      $('#modal').hidden = true;
+      aviso(r.ja_importada ? 'Checkpoint já importado; abrindo o registro existente.' : 'Checkpoint importado como pesquisa parcial.', 'ok');
+      abrirPesquisa(r.pesquisa_id);
+    } finally { b.disabled = false; }
+  }));
+  $('#modal-corpo [data-cp]').forEach(b => b.onclick = () => tentar(async () => {
     if (aula !== emAula()) throw new Error('Modo alterado. Reabra as sessões.');
     b.disabled = true;
     try {
@@ -172,19 +185,23 @@ $('#q-rapida').onkeydown = ev => { if (ev.key === 'Enter') tentar(() => pesquisa
 async function abrirPesquisa(id) { E.pesquisa = id; abrirAba('resultados'); }
 async function carregarResultados() {
   const rec = await api('recentes');
-  $('#r-escolher').innerHTML = rec.length ? rec.map(r => `<option value="${r.id}">${esc(r.alvo)} · ${esc(r.quando)}</option>`).join('') : '<option value="">(nenhuma pesquisa)</option>';
+  $('#r-escolher').innerHTML = rec.length ? rec.map(r => `<option value="${r.id}">${r.estado === 'recuperada_parcial' ? '[PARCIAL] ' : ''}${esc(r.alvo)} · ${esc(r.quando)}</option>`).join('') : '<option value="">(nenhuma pesquisa)</option>';
   if (!E.pesquisa && rec.length) E.pesquisa = rec[0].id;
   if (!E.pesquisa) { $('#r-lista').innerHTML = '<div class="vazio">Nenhuma pesquisa ainda. Vá em 🔎 Pesquisar.</div>'; $('#r-resumo').innerHTML = ''; $('#r-titulo').textContent = 'Resultados'; return; }
   $('#r-escolher').value = E.pesquisa;
   const p = await api('pesquisa', { id: E.pesquisa }); E.p = p;
   const rel = p.relatorio || {}, d = rel.duplicados || {};
-  $('#r-titulo').textContent = 'Resultados: ' + p.alvo;
+  $('#r-titulo').textContent = (p.estado === 'recuperada_parcial' ? 'Resultados PARCIAIS recuperados: ' : 'Resultados: ') + p.alvo;
   $('#r-exemplo').textContent = p.exemplo ? '★ É exemplo' : '⭐ Exemplo';
   const tipos = rel.achados_por_tipo || {};
   $('#r-resumo').innerHTML = [`⏱ ${rel.segundos ?? p.segundos} s`, `📖 ${rel.paginas_lidas || 0} páginas`, `📦 ${p.total} achados`, `🆕 ${p.novos || 0} novos`,
     `♊ ${rel.duplicadas_juntadas || 0} juntados (texto ${d.texto || 0} · endereço ${d.endereco || 0} · obra ${d.obra || 0})`,
     `🚫 ${(rel.fora_do_alvo || 0) + (rel.midia_fora_do_alvo || 0)} fora do alvo`, `💾 ${Math.round((rel.bytes_lidos || 0) / 1024)} KB lidos`, `⏹ ${esc(rel.parou_por || '')}`,
     ...Object.entries(tipos).map(([k, v]) => `${NOMES_TIPO[k] || k}: ${v}`)].map(x => `<span>${x}</span>`).join('');
+  if (p.estado === 'recuperada_parcial') {
+    $('#r-resumo').innerHTML = ['⚠ Checkpoint parcial; escopo, tempo e cobertura originais não registrados', '📦 '+p.total+' achados recuperados',
+      '🆕 '+(p.novos || 0)+' novos no histórico no momento da importação', ...Object.entries(tipos).map(([k,v]) => (NOMES_TIPO[k] || esc(k))+': '+v)].map(x=>'<span>'+x+'</span>').join('');
+  }
   desenharAchados();
 }
 function desenharAchados() {
