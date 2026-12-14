@@ -108,8 +108,23 @@ $('#p-recuperar').onclick = () => tentar(recuperarAcompanhamento);
 $('#p-pendentes').onclick = () => tentar(async () => {
   const aula = emAula(), lista = await api('sessoes_pendentes', { aula });
   if (aula !== emAula()) return;
-  modal('<h2>Sessões sem conclusão</h2><p>Até 50 registros recentes de falhas ou pesquisas sem confirmação de salvamento em outra instância. Não são resultados recuperados; outra instância pode ainda estar ativa. Consulte o histórico antes de iniciar uma nova busca.</p>' +
-    (lista.length ? '<ul class="texto-longo">' + lista.map(x => '<li><b>'+esc(x.alvo)+'</b><br>'+esc(x.iniciada)+' · '+(x.estado === 'falha' ? 'Falha registrada' : 'Sem confirmação de salvamento')+'</li>').join('')+'</ul>' : '<p>Nenhuma sessão sem conclusão registrada neste modo.</p>'));
+  modal('<h2>Sessões sem conclusão</h2><p>Até 50 registros recentes de falhas ou pesquisas sem confirmação de salvamento. Outra instância pode ainda estar ativa. Quando disponível, exporte o último checkpoint parcial em JSON. O arquivo pode conter URLs e informações privadas; mantenha-o local.</p>' +
+    (lista.length ? '<ul class="texto-longo">' + lista.map((x,i) => '<li><b>'+esc(x.alvo)+'</b><br>'+esc(x.iniciada)+' · '+(x.estado === 'falha' ? 'Falha registrada' : 'Sem confirmação de salvamento')+'<br><button class="bt" data-cp="'+i+'">Exportar checkpoint JSON</button></li>').join('')+'</ul>' : '<p>Nenhuma sessão sem conclusão registrada neste modo.</p>'));
+  $$('#modal-corpo [data-cp]').forEach(b => b.onclick = () => tentar(async () => {
+    if (aula !== emAula()) throw new Error('Modo alterado. Reabra as sessões.');
+    b.disabled = true;
+    try {
+      const x = lista[Number(b.dataset.cp)];
+      const r = await api('checkpoint_recuperar', {id: x.id, aula});
+      if (aula !== emAula()) return;
+      const url = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], {type:'application/json'}));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'pesquisa-parcial-'+x.id+'.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      aviso('Checkpoint exportado: '+r.achados.length+' achados parciais.', 'ok');
+    } finally { b.disabled = false; }
+  }));
 });
 async function acompanhar() {
   const t = E.tarefa; if (!t || !t.id) return;

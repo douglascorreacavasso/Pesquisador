@@ -46,6 +46,7 @@ from pq import tarefas as TF  # noqa: E402
 from pq.registro_tarefas import RegistroTarefas  # noqa: E402
 from pq.vagas import VagasPesquisa  # noqa: E402
 from pq import sessoes as SS  # noqa: E402
+from pq import checkpoints as CP  # noqa: E402
 
 PORTA = int(os.environ.get('PQ_PORTA', '47910'))
 VERSAO = '4.0'
@@ -337,9 +338,18 @@ class Pesquisador(Programa):
             logging.getLogger(__name__).warning('Não foi possível atualizar o diário da pesquisa.')
 
     def _rodar(self, t, bd, c, conf, alvo, quero, d, vaga):
+        gravador = CP.Gravador(bd, t['id'], agora)
         def andamento(ev):
             ev['t'] = TF.segundos(t)
             t['eventos'].append(ev)
+            motor = t.get('motor')
+            if motor is not None:
+                try:
+                    gravador.tentar(getattr(motor, '_parcial', None))
+                except Exception:
+                    aviso = 'Checkpoint indisponível; a pesquisa continua e o último checkpoint permanece.'
+                    if aviso not in t['avisos']:
+                        t['avisos'].append(aviso)
         tor = None
         try:
             if t['aula']:
@@ -413,6 +423,9 @@ class Pesquisador(Programa):
         if not aula:
             registrar_aprendizado(self.aprender, alvo, rel.get('dominios') or {}, avisar)
         return pid
+
+    def a_checkpoint_recuperar(self, d):
+        return CP.recuperar(self._bd(d), d.get('id'), self.instancia_pesquisa)
 
     def a_sessoes_pendentes(self, d):
         return SS.pendentes(self._bd(d), self.instancia_pesquisa)
@@ -715,7 +728,7 @@ class Pesquisador(Programa):
         with self.vagas_pesquisa.ocupar(True):
             with self.ba.trava:
                 self.ba.con.executescript('DELETE FROM pesquisas; DELETE FROM achados; DELETE FROM downloads; DELETE FROM fontes_aprendidas; DELETE FROM fontes_sugeridas; '
-                                          'DELETE FROM dominios; DELETE FROM uso_fontes; DELETE FROM cfg; DELETE FROM sessoes_pesquisa;')
+                                          'DELETE FROM dominios; DELETE FROM uso_fontes; DELETE FROM cfg; DELETE FROM checkpoints_pesquisa; DELETE FROM sessoes_pesquisa;')
                 self.ba.con.commit()
             self._semear_aula()
         return {'ok': True}
