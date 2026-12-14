@@ -535,11 +535,9 @@ class Pesquisador(Programa):
         bd = self._bd(d)
         p = self.a_pesquisa(d)
         dl = bd.q('SELECT * FROM downloads WHERE achado_id IN (SELECT id FROM achados WHERE pesquisa_id=?)', (d['id'],))
-        nome = f'dossie_{p["id"]}_{time.strftime("%Y%m%d_%H%M%S")}.html'
+        from pq.dossie_publicacao import publicar
         html = DO.montar(p, dl, self.dados, aula=bool(d.get('aula')))
-        with open(os.path.join(self.saida, nome), 'w', encoding='utf-8') as f:
-            f.write(html)
-        return {'url': '/saida/' + nome, 'arquivo': os.path.join(self.saida, nome)}
+        return publicar(self.saida, p['id'], html)
 
     # ---- configuração, proxy e VPN
     def a_config(self, d):

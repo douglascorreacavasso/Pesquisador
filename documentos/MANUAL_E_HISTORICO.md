@@ -2,6 +2,12 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 14/12/2026 — rodada 16: publicação atômica de dossiês
+- Base fbf329222ae9cc0524be120c97fd422c5beef15a. Novo módulo pq/dossie_publicacao.py integrado a a_dossie: evita que exportações da mesma pesquisa no mesmo segundo substituam relatórios anteriores. Grava UTF-8 em arquivo temporário no diretório de saída, faz flush/fsync e publica via hard link sem sobrescrita, com identificador aleatório e até oito tentativas em caso de colisão. Remove temporário em falhas tratadas. Preserva campos url/arquivo da API, acrescenta bytes e SHA-256 do conteúdo gravado.
+- Oito testes reais isolados em Linux/Python 3.13.5, todos aprovados em 0,118 s. Incluem 100 exportações concorrentes com 8 trabalhadores e timestamp idêntico, colisões forçadas e esgotadas, falhas simuladas de fsync/publicação, validação e integridade UTF-8/SHA-256. Comando em PROGRAMA_V1: python -W error::ResourceWarning -m unittest discover -s testes -p teste_dossie_publicacao.py -v.
+- Blobs dos arquivos testados: dossie_publicacao.py b42d163df205fd31bb749020f23ef618fc7c21b8; teste_dossie_publicacao.py 66aa3e53e149da5873e005a29a557d31d3ab329c.
+- A publicação exige suporte a hard links (ex.: NTFS e sistemas Linux comuns); não substitui relatórios em sistemas incompatíveis, mas pode falhar. A garantia de persistência após desligamento abrupto não foi homologada; interrupção forçada pode deixar temporários. Não altera renderização, banco, quarentena ou motores visuais. Integração com núcleo compartilhado, Windows/macOS e instaladores não testados nesta rodada.
+
 ## 14/12/2026 — rodada 15: recuperação de quadros e relatório visual
 - Base 615353cb9d5a8ee9ae63d4f67423a64130cae833. Novo visual_sessao.js. Falha individual de leitura não descarta quadros válidos já obtidos; mantém o melhor resultado e a prioridade de figuras isoladas, inclusive durante refinamento. Registra tentativas, erros, tempos, notas e cancelamento. Quando nenhum quadro é válido, informa falha sem fabricar pontuação.
 - Botão Exportar relatório JSON na bancada visual: arquivo local gerado sob ação explícita, com nome da referência e candidatos, metadados, método, configurações, amostras, erros, data e cobertura da sessão. Sem pixels, envio de rede ou persistência no banco. Limpa a sessão anterior ao iniciar outra.
