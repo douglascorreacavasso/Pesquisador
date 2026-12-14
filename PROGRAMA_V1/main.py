@@ -40,6 +40,7 @@ from pq import fotos as FO  # noqa: E402
 from pq import motor4 as M4  # noqa: E402
 from pq import quarentena as QU  # noqa: E402
 from pq.banco import Banco, agora  # noqa: E402
+from pq.aprendizado import registrar as registrar_aprendizado  # noqa: E402
 
 PORTA = int(os.environ.get('PQ_PORTA', '47910'))
 VERSAO = '4.0'
@@ -301,7 +302,7 @@ class Pesquisador(Programa):
         quero = [t for t in (d.get('quero') or ['texto', 'imagem', 'video']) if t in TIPOS] or ['texto']
         fontes = [f for f in (d.get('fontes') or c['fontes_ligadas'])]
         tid = uuid.uuid4().hex[:10]
-        t = {'id': tid, 'alvo': alvo, 'eventos': [], 'fim': False, 'erro': '', 'pesquisa_id': None, 'parar': False, 'inicio': time.time(), 'aula': bool(d.get('aula'))}
+        t = {'id': tid, 'alvo': alvo, 'eventos': [], 'avisos': [], 'fim': False, 'erro': '', 'pesquisa_id': None, 'parar': False, 'inicio': time.time(), 'aula': bool(d.get('aula'))}
         self.tarefas[tid] = t
         conf = {'fontes': fontes, 'rodadas': int(d.get('rodadas') or c['rodadas']), 'max_paginas': int(d.get('max_paginas') or c['max_paginas']),
                 'max_segundos': int(c['max_segundos']), 'chaves': c['chaves'], 'catalogo': self.catalogo(bd),
@@ -332,7 +333,7 @@ class Pesquisador(Programa):
                     m.parar = True
                 res = m.pesquisar(alvo, quero=tuple(quero), obrigatorios=[x for x in (d.get('obrigatorios') or []) if x],
                                   excluidos=[x for x in (d.get('excluidos') or []) if x], sementes_extras=sementes)
-            t['pesquisa_id'] = self._guardar(bd, alvo, quero, conf['fontes'], res, aula=t['aula'])
+            t['pesquisa_id'] = self._guardar(bd, alvo, quero, conf['fontes'], res, aula=t['aula'], avisar=t['avisos'].append)
         except Exception as e:
             import traceback
             traceback.print_exc()
@@ -345,7 +346,7 @@ class Pesquisador(Programa):
                     pass
             t['fim'] = True
 
-    def _guardar(self, bd, alvo, quero, fontes, res, aula=False):
+    def _guardar(self, bd, alvo, quero, fontes, res, aula=False, avisar=None):
         rel = res.get('relatorio') or {}
         ach = res.get('achados') or []
         with bd.transacao():
@@ -377,9 +378,7 @@ class Pesquisador(Programa):
             for u in rel.get('fontes_sugeridas') or []:
                 bd.x('INSERT OR IGNORE INTO fontes_sugeridas(url, pesquisa_id, quando) VALUES(?,?,?)', (u, pid, agora()))
         if not aula:
-            self.aprender(f'pesquisa: {alvo}', [('alvo:' + alvo[:60], alvo, 'pesquisa')] +
-                          [('dominio:' + h, h, 'fontes') for h, v in list((rel.get('dominios') or {}).items())[:12] if v.get('no_alvo')],
-                          [(0, i + 1, 'usa') for i in range(min(12, sum(1 for v in (rel.get('dominios') or {}).values() if v.get('no_alvo'))))])
+            registrar_aprendizado(self.aprender, alvo, rel.get('dominios') or {}, avisar)
         return pid
 
     def a_tarefa(self, d):
@@ -389,7 +388,7 @@ class Pesquisador(Programa):
         fim = t['fim']
         n = len(t['eventos'])
         desde = max(0, min(n, int(d.get('desde') or 0)))
-        return {'eventos': t['eventos'][desde:n], 'n': n, 'fim': fim, 'erro': t['erro'], 'pesquisa_id': t['pesquisa_id'],
+        return {'eventos': t['eventos'][desde:n], 'n': n, 'fim': fim, 'erro': t['erro'], 'pesquisa_id': t['pesquisa_id'], 'avisos': list(t.get('avisos', [])),
                 'segundos': round(time.time() - t['inicio'], 1)}
 
     def a_parar(self, d):
@@ -658,9 +657,10 @@ class Pesquisador(Programa):
                 'max_segundos': min(120, int(d.get('max_segundos') or 60)), 'chaves': c['chaves'], 'catalogo': self.catalogo(bd),
                 'dominios_bons': {r['host']: r['nota'] for r in bd.q('SELECT host, nota FROM dominios WHERE nota>0')}}
         res = AU.pesquisar(alvo, lambda e: None, lambda: False) if d.get('aula') else M4.Motor4(self.buscador(c), conf).pesquisar(alvo, quero=tuple(quero))
-        pid = self._guardar(bd, alvo + (f' [{d.get("quem")}]' if d.get('quem') else ''), quero, fontes, res, aula=bool(d.get('aula')))
+        avisos = []
+        pid = self._guardar(bd, alvo + (f' [{d.get("quem")}]' if d.get('quem') else ''), quero, fontes, res, aula=bool(d.get('aula')), avisar=avisos.append)
         rel = res.get('relatorio') or {}
-        return {'pesquisa_id': pid, 'achados': res.get('achados', [])[:int(d.get('limite') or 60)],
+        return {'pesquisa_id': pid, 'avisos': avisos, 'achados': res.get('achados', [])[:int(d.get('limite') or 60)],
                 'resumo': {k: rel.get(k) for k in ('segundos', 'paginas_lidas', 'achados_por_tipo', 'duplicadas_juntadas', 'parou_por', 'por_fonte')}}
 
     # ---- aula: dados fictícios

@@ -2,6 +2,12 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 14/12/2026 — rodada 21: isolamento de falhas do aprendizado auxiliar
+- Base d0060adc172afe1fc9c382158d10dc015efdcaa7. O aprendizado complementar é executado depois da transação que grava a pesquisa. Antes, uma exceção nesse passo podia fazer a API indicar falha apesar de a pesquisa já existir no histórico. Novo pq/aprendizado.py separa o resultado persistido do aprendizado auxiliar, registra aviso sem expor a mensagem interna da exceção, mantém o ID salvo e comunica avisos à interface e à API rápida. Falhas de gravação do SQLite continuam sendo erros, não são convertidas em sucesso.
+- Corrige a construção dos vínculos do grafo: filtra domínios relevantes antes de limitar a 12 e cria arestas somente para nós efetivamente incluídos. Modo aula continua sem chamada ao aprendizado real.
+- Testes locais executados em Python/Linux: 6/6 aprovados em 0,025 s, incluindo 1.000 distribuições determinísticas de domínios, verificação de índices das arestas, falhas do aprendizado e do aviso e caso sem domínios. Comando em PROGRAMA_V1: python -W error::ResourceWarning -m unittest discover -s testes -p teste_aprendizado.py -v. Blobs testados: aprendizado.py 343d8d752d89085fb1a56814f40e4da8fbfe3d37; teste_aprendizado.py 64efd8b9cb7f7342e3b015baf2c9e30d0003f61c.
+- Limitações: testes unitários com chamadas auxiliares simuladas, sem execução do núcleo externo, da API completa ou do navegador nesta rodada. Avisos são retornados na sessão/API e registrados em log, não são persistidos no dossiê. Não há recuperação automática de aprendizado falho, alteração de esquema ou exclusão de dados.
+
 ## 14/12/2026 — rodada 20: cancelamento cooperativo e resumo parcial
 - Base 06fbedf60fece1fa6ca9038f320713debb8de964. Novo pq/ciclo.py centraliza o estado parcial de cada pesquisa, cancela antes de iniciar quando solicitado e calcula tempo, ordenação e contagens por tipo também no cancelamento. Falha ao coletar o relatório da camada não descarta os achados parciais; erros reais não são convertidos em cancelamentos. Libera a referência interna à sessão ao terminar.
 - Motor4 usa verificações adicionais antes dos pedidos às fontes, consultas relaxadas e páginas, após contabilização dos bytes recebidos e durante processamento de candidatos e mídias. Mantém o resumo normal e a API existente. A interrupção é cooperativa: não interrompe a chamada de rede ou parser já em execução, nem garante cancelamento instantâneo.
