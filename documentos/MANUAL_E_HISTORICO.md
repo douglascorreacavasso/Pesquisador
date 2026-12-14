@@ -2,6 +2,12 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 14/12/2026 — rodada 24: acompanhamento e finalização de tarefas
+- Base e1b30a5a9c16e826499867f4b9d49faca4b73879. Novo módulo pq/tarefas.py com relógio monotônico, duração congelada após conclusão, liberação da referência ao motor e decisão final explícita. Mantém os campos da API de acompanhamento, acrescentando decisao. Cursor incremental preservado; pedidos de parada não acessam duas vezes a referência ao motor, que pode ser liberada ao finalizar.
+- Interface distingue conclusão, cancelamento com resultados parciais salvos, termo recusado e falha. Avisos auxiliares continuam visíveis. Mantém eventos e identificação da pesquisa em memória; não apaga resultados persistidos.
+- Testes executados localmente em Python 3.13.5: 6/6 aprovados em 0,002 s. Incluem 1.000 eventos com leitura incremental, tempo congelado, finalização repetida, liberação do motor, estado de erro e avisos. Comando em PROGRAMA_V1: python -W error::ResourceWarning -m unittest discover -s testes -p teste_tarefas.py -v. Blobs testados: tarefas.py 28c0d8a068aabd24ffacf90fef6099ef13ccfbfd; teste_tarefas.py ed35974ec77f096d12eba7a8823458e10b3f5f83.
+- Limitações: testes isolados, sem concorrência real de threads ou integração com núcleo externo e navegador. O histórico de tarefas em memória ainda não tem expiração, e não há recuperação após encerramento inesperado. Não altera esquema do banco ou instaladores.
+
 ## 14/12/2026 — rodada 23: validação dos limites de pesquisa
 - Base 72ac807b72070cf35e60521fd57dd28b46a0295e. Novo pq/limites_pedido.py centraliza os limites: pesquisa normal 1–6 rodadas, 1–200 páginas e 20–1800 s (tempo da configuração); pesquisa rápida 1–2 rodadas, 1–25 páginas, 1–120 s. Inteiros e strings inteiras curtas são aceitos; valores fora da faixa são ajustados e tipos inválidos rejeitados antes da operação. Ausência mantém os padrões. A resposta rápida permite 1–1000 achados (padrão 60), validada antes da pesquisa/gravação.
 - Registro da tarefa assíncrona somente após montar a configuração; se a thread não iniciar, remove apenas o registro recém-criado em memória. Sem exclusão de pesquisas persistidas. Compatibilidade: zero e negativos agora são ajustados ao mínimo, não interpretados como ausência; floats e booleanos não são aceitos como inteiros.

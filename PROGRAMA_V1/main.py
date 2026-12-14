@@ -42,6 +42,7 @@ from pq import quarentena as QU  # noqa: E402
 from pq.banco import Banco, agora  # noqa: E402
 from pq.aprendizado import registrar as registrar_aprendizado  # noqa: E402
 from pq.limites_pedido import limites, inteiro  # noqa: E402
+from pq import tarefas as TF  # noqa: E402
 
 PORTA = int(os.environ.get('PQ_PORTA', '47910'))
 VERSAO = '4.0'
@@ -303,7 +304,7 @@ class Pesquisador(Programa):
         quero = [t for t in (d.get('quero') or ['texto', 'imagem', 'video']) if t in TIPOS] or ['texto']
         fontes = [f for f in (d.get('fontes') or c['fontes_ligadas'])]
         tid = uuid.uuid4().hex[:10]
-        t = {'id': tid, 'alvo': alvo, 'eventos': [], 'avisos': [], 'fim': False, 'erro': '', 'pesquisa_id': None, 'parar': False, 'inicio': time.time(), 'aula': bool(d.get('aula'))}
+        t = TF.iniciar(tid, alvo, d.get('aula'))
         conf = {'fontes': fontes, **limites(d, c), 'chaves': c['chaves'], 'catalogo': self.catalogo(bd),
                 'dominios_bons': {r['host']: r['nota'] for r in bd.q('SELECT host, nota FROM dominios WHERE nota>0')}}
         self.tarefas[tid] = t
@@ -316,7 +317,7 @@ class Pesquisador(Programa):
 
     def _rodar(self, t, bd, c, conf, alvo, quero, d):
         def andamento(ev):
-            ev['t'] = round(time.time() - t['inicio'], 1)
+            ev['t'] = TF.segundos(t)
             t['eventos'].append(ev)
         tor = None
         try:
@@ -338,6 +339,7 @@ class Pesquisador(Programa):
                 res = m.pesquisar(alvo, quero=tuple(quero), obrigatorios=[x for x in (d.get('obrigatorios') or []) if x],
                                   excluidos=[x for x in (d.get('excluidos') or []) if x], sementes_extras=sementes)
             t['pesquisa_id'] = self._guardar(bd, alvo, quero, conf['fontes'], res, aula=t['aula'], avisar=t['avisos'].append)
+            t['decisao'] = res.get('decisao', 'ok')
         except Exception as e:
             import traceback
             traceback.print_exc()
@@ -348,7 +350,7 @@ class Pesquisador(Programa):
                     tor.parar()
                 except Exception:
                     pass
-            t['fim'] = True
+            TF.finalizar(t)
 
     def _guardar(self, bd, alvo, quero, fontes, res, aula=False, avisar=None):
         rel = res.get('relatorio') or {}
@@ -389,18 +391,15 @@ class Pesquisador(Programa):
         t = self.tarefas.get(d.get('id'))
         if not t:
             raise ValueError('tarefa não existe (o programa foi reaberto?)')
-        fim = t['fim']
-        n = len(t['eventos'])
-        desde = max(0, min(n, int(d.get('desde') or 0)))
-        return {'eventos': t['eventos'][desde:n], 'n': n, 'fim': fim, 'erro': t['erro'], 'pesquisa_id': t['pesquisa_id'], 'avisos': list(t.get('avisos', [])),
-                'segundos': round(time.time() - t['inicio'], 1)}
+        return TF.consultar(t, d.get('desde'))
 
     def a_parar(self, d):
         t = self.tarefas.get(d.get('id'))
-        if t:
+        if t and not t['fim']:
             t['parar'] = True
-            if t.get('motor'):
-                t['motor'].parar = True
+            motor = t.get('motor')
+            if motor is not None:
+                motor.parar = True
         return {'ok': True}
 
     def a_pesquisa(self, d):

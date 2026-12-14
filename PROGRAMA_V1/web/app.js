@@ -93,7 +93,8 @@ async function acompanhar() {
   if (!r.fim) return setTimeout(acompanhar, 700);
   $('#p-ir').disabled = false; $('#and-barra').style.width = '100%'; E.tarefa = null;
   if (r.erro) { aviso('A pesquisa falhou: ' + r.erro, 'erro'); return; }
-  aviso((r.avisos || []).join(' · ') || 'Pesquisa pronta.', 'ok');
+  const mensagem = r.decisao === 'parado' ? 'Pesquisa interrompida; resultados parciais salvos.' : r.decisao === 'termo_recusado' ? 'Termo recusado; nenhum resultado de pesquisa.' : 'Pesquisa pronta.';
+  aviso([mensagem, ...(r.avisos || [])].join(' · '), 'ok');
   abrirPesquisa(r.pesquisa_id);
 }
 function log(t) { const ul = $('#and-log'); ul.insertAdjacentHTML('afterbegin', `<li>${esc(t)}</li>`); while (ul.children.length > 200) ul.lastChild.remove(); }
