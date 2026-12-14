@@ -348,9 +348,7 @@ class Pesquisador(Programa):
                 try:
                     gravador.tentar(getattr(motor, '_parcial', None))
                 except Exception:
-                    aviso = 'Checkpoint indisponível; a pesquisa continua e o último checkpoint permanece.'
-                    if aviso not in t['avisos']:
-                        t['avisos'].append(aviso)
+                    CP.avisar_falha(t['avisos'])
         tor = None
         try:
             if t['aula']:
@@ -370,6 +368,10 @@ class Pesquisador(Programa):
                     m.parar = True
                 res = m.pesquisar(alvo, quero=tuple(quero), obrigatorios=[x for x in (d.get('obrigatorios') or []) if x],
                                   excluidos=[x for x in (d.get('excluidos') or []) if x], sementes_extras=sementes)
+            if not t['aula']:
+                # Grava fora da transação definitiva: o checkpoint deve sobreviver
+                # mesmo se a persistência do histórico falhar em seguida.
+                gravador.finalizar(res, t['avisos'])
             t['pesquisa_id'] = self._guardar(bd, alvo, quero, conf['fontes'], res, aula=t['aula'], avisar=t['avisos'].append, sessao=t['id'])
             t['decisao'] = res.get('decisao', 'ok')
         except Exception as e:

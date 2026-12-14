@@ -55,3 +55,23 @@ class Gravador:
         # Limita tentativas também quando há erro de disco ou tamanho.
         self.ultimo = agora
         return gravar(self.bd, self.sessao, parcial, self.agora())
+
+    def finalizar(self, parcial, avisos):
+        """Última tentativa antes de gravar o histórico, mesmo dentro do intervalo.
+
+        Não descarta o snapshot anterior nem impede o salvamento definitivo.
+        Deve ser chamada fora da transação que grava o histórico.
+        """
+        try:
+            return gravar(self.bd, self.sessao, parcial, self.agora())
+        except Exception:
+            avisar_falha(avisos)
+            return False
+
+
+AVISO_FALHA = 'Checkpoint indisponível; a pesquisa continua e o último checkpoint permanece.'
+
+
+def avisar_falha(avisos):
+    if AVISO_FALHA not in avisos:
+        avisos.append(AVISO_FALHA)
