@@ -33,3 +33,8 @@ def consultar(t, desde=0):
             'erro': t['erro'], 'pesquisa_id': t['pesquisa_id'],
             'avisos': list(t['avisos']), 'segundos': segundos(t),
             'decisao': t['decisao'] if fim else 'executando'}
+
+
+def pertence(t, aula=False):
+    """Só permite acompanhar ou cancelar uma tarefa no modo de origem."""
+    return t is not None and t['aula'] == bool(aula)

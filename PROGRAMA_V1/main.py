@@ -397,13 +397,15 @@ class Pesquisador(Programa):
 
     def a_tarefa(self, d):
         t = self.tarefas.get(d.get('id'))
-        if not t:
-            raise ValueError('Acompanhamento indisponível: tarefa inexistente, expirada ou programa reaberto. Consulte o histórico de pesquisas salvas.')
+        if not TF.pertence(t, d.get('aula')):
+            raise ValueError('Acompanhamento indisponível neste modo: tarefa inexistente, expirada ou programa reaberto. Consulte o histórico de pesquisas salvas.')
         return TF.consultar(t, d.get('desde'))
 
     def a_parar(self, d):
         t = self.tarefas.get(d.get('id'))
-        if t and not t['fim']:
+        if not TF.pertence(t, d.get('aula')):
+            raise ValueError('Tarefa indisponível neste modo.')
+        if not t['fim']:
             t['parar'] = True
             motor = t.get('motor')
             if motor is not None:

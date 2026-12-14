@@ -64,22 +64,39 @@ async function prepararPesquisa() {
 $('#p-fontes-bt').onclick = () => { const l = $('#p-fontes-lista'); l.hidden = !l.hidden; };
 const lista = s => s.split(',').map(x => x.trim()).filter(Boolean);
 async function pesquisar(alvo) {
+  if (E.tarefa) { aviso('Já existe uma pesquisa sendo acompanhada. Aguarde ou volte ao modo de origem.', 'erro'); return; }
   alvo = (alvo || $('#p-alvo').value).trim();
   if (alvo.length < 2) { aviso('Escreva o que quer pesquisar.', 'erro'); $('#p-alvo').focus(); return; }
   $('#p-alvo').value = alvo;
   if (E.aba !== 'pesquisar') abrirAba('pesquisar');
   const quero = $$('#p-tipos input:checked').map(i => i.value);
-  const r = await api('pesquisar', { alvo, quero, rodadas: +$('#p-rodadas').value, max_paginas: +$('#p-paginas').value, fontes: E.escolhaFontes,
-    obrigatorios: lista($('#p-obrig').value), excluidos: lista($('#p-excl').value), sementes: lista($('#p-sementes').value) });
-  E.tarefa = { id: r.tarefa, n: 0 };
-  $('#andamento').hidden = false; $('#and-fontes').innerHTML = ''; $('#and-log').innerHTML = ''; $('#and-barra').style.width = '2%';
+  const t = { id: null, n: 0, aula: emAula() };
+  E.tarefa = t;
   $('#p-ir').disabled = true;
+  try {
+    const r = await api('pesquisar', { alvo, quero, aula: t.aula, rodadas: +$('#p-rodadas').value, max_paginas: +$('#p-paginas').value, fontes: E.escolhaFontes,
+      obrigatorios: lista($('#p-obrig').value), excluidos: lista($('#p-excl').value), sementes: lista($('#p-sementes').value) });
+    t.id = r.tarefa;
+  } catch (e) {
+    E.tarefa = null; $('#p-ir').disabled = false; throw e;
+  }
+  $('#and-fontes').innerHTML = ''; $('#and-log').innerHTML = ''; $('#and-barra').style.width = '2%';
+  $('#andamento').hidden = t.aula !== emAula();
   acompanhar();
 }
 async function acompanhar() {
-  const t = E.tarefa; if (!t) return;
+  const t = E.tarefa; if (!t || !t.id) return;
+  if (t.aula !== emAula()) return setTimeout(acompanhar, 700);
   let r;
-  try { r = await api('tarefa', { id: t.id, desde: t.n }); } catch (e) { aviso(e.message, 'erro'); $('#p-ir').disabled = false; return; }
+  try { r = await api('tarefa', { id: t.id, desde: t.n, aula: t.aula }); } catch (e) {
+    if (E.tarefa !== t) return;
+    if (t.aula !== emAula()) return setTimeout(acompanhar, 700);
+    E.tarefa = null; $('#p-ir').disabled = false;
+    aviso('Acompanhamento interrompido; a pesquisa pode continuar no servidor. Consulte o histórico. ' + e.message, 'erro'); return;
+  }
+  if (E.tarefa !== t) return;
+  if (t.aula !== emAula()) return setTimeout(acompanhar, 700);
+  $('#andamento').hidden = false;
   t.n = r.n; $('#and-tempo').textContent = r.segundos + ' s';
   for (const ev of r.eventos) {
     if (ev.fase === 'fonte') { $('#and-fontes').insertAdjacentHTML('beforeend', `<li id="af-${esc(ev.fonte)}">⏳ ${esc(ev.nome)}</li>`); $('#and-barra').style.width = Math.round(ev.i / ev.de * 45) + '%'; }
@@ -100,7 +117,12 @@ async function acompanhar() {
 function log(t) { const ul = $('#and-log'); ul.insertAdjacentHTML('afterbegin', `<li>${esc(t)}</li>`); while (ul.children.length > 200) ul.lastChild.remove(); }
 $('#p-ir').onclick = () => tentar(() => pesquisar());
 $('#p-alvo').onkeydown = ev => { if (ev.key === 'Enter') tentar(() => pesquisar()); };
-$('#and-parar').onclick = () => E.tarefa && tentar(() => api('parar', { id: E.tarefa.id }).then(() => aviso('Parando… o que já achou fica guardado.')));
+$('#and-parar').onclick = () => {
+  const t = E.tarefa;
+  if (t && t.id && t.aula === emAula()) tentar(() => api('parar', { id: t.id, aula: t.aula }).then(() => {
+    if (E.tarefa === t && t.aula === emAula()) aviso('Parando… o que já achou fica guardado.');
+  }));
+};
 $('#bt-rapida').onclick = () => tentar(() => pesquisar($('#q-rapida').value));
 $('#q-rapida').onkeydown = ev => { if (ev.key === 'Enter') tentar(() => pesquisar($('#q-rapida').value)); };
 
@@ -388,7 +410,12 @@ window.addEventListener('click', ev => { if (ev.target.closest('#r-dossie')) win
 async function recentes() {
   try { const r = await api('recentes'); return r.map(x => ({ nome: x.alvo, detalhe: `${x.total} achados · ${x.segundos} s${x.exemplo ? ' · ⭐ exemplo' : ''}`, quando: x.quando, abrir: () => abrirPesquisa(x.id) })); } catch (e) { return []; }
 }
-function recarregarTudo() { E.pesquisa = null; E.p = null; E.escolhaFontes = null; abrirAba(E.aba); }
+function recarregarTudo() {
+  E.pesquisa = null; E.p = null; E.escolhaFontes = null;
+  $('#andamento').hidden = !(E.tarefa && E.tarefa.id && E.tarefa.aula === emAula());
+  $('#p-ir').disabled = !!E.tarefa;
+  abrirAba(E.aba);
+}
 Padrao.iniciar({
   id: 'pesquisador', nome: 'PESQUISADOR', subtitulo: 'pesquisa online em profundidade', icone: 'icone.svg', versao: '4.0',
   novo: { rotulo: 'Nova pesquisa', descricao: 'Escolher o alvo, os tipos e as fontes.', acao: () => { abrirAba('pesquisar'); $('#p-alvo').focus(); } },

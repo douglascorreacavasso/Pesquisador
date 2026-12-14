@@ -2,6 +2,11 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 14/12/2026 — rodada 27: isolamento do acompanhamento por modo
+- Base 01de16da6496d5141182b7441efaa092cdc305d8. Validação de pertencimento ao modo de origem nas ações tarefa e parar, inclusive para tarefas concluídas. Interface reserva a referência antes de enviar a solicitação, bloqueando disparos repetidos; registra o modo original, pausa o acompanhamento visual fora desse modo e descarta respostas atrasadas antes de alterar o cursor ou abrir resultados. Ao voltar ao modo original, continua a consulta incremental. Falha de acompanhamento é comunicada separadamente da execução no servidor.
+- Testes locais efetivamente executados em Linux/Python 3.13.5: 5/5 aprovados, incluindo matriz dos modos, tarefas ausentes/concluídas e 1.000 tarefas sintéticas. Comando em PROGRAMA_V1: python -W error::ResourceWarning -m unittest discover -s testes -p teste_tarefas_modo.py -v. Blobs testados: tarefas.py 64a135fd5c889c313909fa79df1ebe4bc95388d7; teste_tarefas_modo.py 3eadb5cc4a2b6bf9cefaea5a4058499b28a5a617.
+- Limitações: uma tarefa acompanhada por interface, mesmo que o servidor permita uma por modo; não há retomada automática após falha de comunicação ou fechamento. Testes isolados da função de pertencimento, sem execução integrada do navegador, da API ou do núcleo externo. Nenhuma pesquisa persistida foi removida.
+
 ## 14/12/2026 — rodada 26: admissão coordenada de pesquisas
 - Base 0e6c007f7d7590c6ecdc1ec27ec79c57a748eb4a. Novo pq/vagas.py, trava de admissão compartilhada entre pesquisa assíncrona da interface e pesquisa rápida síncrona. Uma pesquisa real e uma fictícia podem coexistir; segunda pesquisa do mesmo modo recebe erro explícito antes de iniciar. Não há fila automática nem cancelamento do trabalho existente. Tokens de identidade impedem que liberação repetida ou antiga libere uma nova pesquisa.
 - Reserva após validação da configuração, antes de iniciar a thread; libera em falha de registro/inicialização e na finalização do trabalhador. Pesquisa rápida usa context manager para liberar mesmo em exceção. Mantém dados existentes e não altera a política de rede.
