@@ -84,6 +84,27 @@ async function pesquisar(alvo) {
   $('#andamento').hidden = t.aula !== emAula();
   acompanhar();
 }
+async function recuperarAcompanhamento() {
+  if (E.tarefa) { aviso('Já existe uma pesquisa sendo acompanhada.'); return; }
+  const aula = emAula(), botao = $('#p-recuperar');
+  if (botao.disabled) return;
+  botao.disabled = true;
+  try {
+    const ativas = await api('tarefas_ativas', { aula });
+    if (E.tarefa || emAula() !== aula) return;
+    if (!ativas.length) { aviso('Nenhuma pesquisa ativa neste modo. Confira o histórico de resultados.'); return; }
+    if (ativas.length !== 1) { aviso('Há mais de uma pesquisa ativa. Não foi possível escolher com segurança.', 'erro'); return; }
+    E.tarefa = { id: ativas[0].id, n: 0, aula };
+    $('#and-fontes').innerHTML = ''; $('#and-log').innerHTML = ''; $('#and-barra').style.width = '2%';
+    $('#andamento').hidden = false;
+    $('#p-ir').disabled = true;
+    aviso('Acompanhamento recuperado: ' + ativas[0].alvo, 'ok');
+    acompanhar();
+  } finally {
+    botao.disabled = false;
+  }
+}
+$('#p-recuperar').onclick = () => tentar(recuperarAcompanhamento);
 async function acompanhar() {
   const t = E.tarefa; if (!t || !t.id) return;
   if (t.aula !== emAula()) return setTimeout(acompanhar, 700);

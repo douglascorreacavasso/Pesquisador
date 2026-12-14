@@ -40,3 +40,11 @@ class RegistroTarefas:
         with self._trava:
             if self._itens.get(ident) is tarefa:
                 del self._itens[ident]
+
+    def ativas(self, aula=False):
+        """Resumo independente dos objetos internos, restrito ao modo solicitado."""
+        with self._trava:
+            self._limpar()
+            return [{'id': ident, 'alvo': t['alvo']}
+                    for ident, t in self._itens.items()
+                    if not t['fim'] and t['aula'] == bool(aula)]

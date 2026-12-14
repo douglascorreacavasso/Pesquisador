@@ -395,6 +395,9 @@ class Pesquisador(Programa):
             registrar_aprendizado(self.aprender, alvo, rel.get('dominios') or {}, avisar)
         return pid
 
+    def a_tarefas_ativas(self, d):
+        return self.tarefas.ativas(d.get('aula'))
+
     def a_tarefa(self, d):
         t = self.tarefas.get(d.get('id'))
         if not TF.pertence(t, d.get('aula')):
