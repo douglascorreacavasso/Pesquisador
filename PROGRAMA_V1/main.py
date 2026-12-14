@@ -41,6 +41,7 @@ from pq import motor4 as M4  # noqa: E402
 from pq import quarentena as QU  # noqa: E402
 from pq.banco import Banco, agora  # noqa: E402
 from pq.aprendizado import registrar as registrar_aprendizado  # noqa: E402
+from pq.limites_pedido import limites, inteiro  # noqa: E402
 
 PORTA = int(os.environ.get('PQ_PORTA', '47910'))
 VERSAO = '4.0'
@@ -303,11 +304,14 @@ class Pesquisador(Programa):
         fontes = [f for f in (d.get('fontes') or c['fontes_ligadas'])]
         tid = uuid.uuid4().hex[:10]
         t = {'id': tid, 'alvo': alvo, 'eventos': [], 'avisos': [], 'fim': False, 'erro': '', 'pesquisa_id': None, 'parar': False, 'inicio': time.time(), 'aula': bool(d.get('aula'))}
-        self.tarefas[tid] = t
-        conf = {'fontes': fontes, 'rodadas': int(d.get('rodadas') or c['rodadas']), 'max_paginas': int(d.get('max_paginas') or c['max_paginas']),
-                'max_segundos': int(c['max_segundos']), 'chaves': c['chaves'], 'catalogo': self.catalogo(bd),
+        conf = {'fontes': fontes, **limites(d, c), 'chaves': c['chaves'], 'catalogo': self.catalogo(bd),
                 'dominios_bons': {r['host']: r['nota'] for r in bd.q('SELECT host, nota FROM dominios WHERE nota>0')}}
-        threading.Thread(target=self._rodar, args=(t, bd, c, conf, alvo, quero, d), daemon=True).start()
+        self.tarefas[tid] = t
+        try:
+            threading.Thread(target=self._rodar, args=(t, bd, c, conf, alvo, quero, d), daemon=True).start()
+        except Exception:
+            self.tarefas.pop(tid, None)
+            raise
         return {'tarefa': tid}
 
     def _rodar(self, t, bd, c, conf, alvo, quero, d):
@@ -653,14 +657,14 @@ class Pesquisador(Programa):
         c = self.cfg(bd)
         quero = [t for t in (d.get('quero') or ['texto', 'produto', 'video', 'imagem']) if t in TIPOS]
         fontes = d.get('fontes') or c['fontes_ligadas']
-        conf = {'fontes': fontes, 'rodadas': min(2, int(d.get('rodadas') or 1)), 'max_paginas': min(25, int(d.get('max_paginas') or 8)),
-                'max_segundos': min(120, int(d.get('max_segundos') or 60)), 'chaves': c['chaves'], 'catalogo': self.catalogo(bd),
+        limite_resposta = inteiro(d.get('limite'), 60, 1, 1000, 'limite')
+        conf = {'fontes': fontes, **limites(d, c, rapida=True), 'chaves': c['chaves'], 'catalogo': self.catalogo(bd),
                 'dominios_bons': {r['host']: r['nota'] for r in bd.q('SELECT host, nota FROM dominios WHERE nota>0')}}
         res = AU.pesquisar(alvo, lambda e: None, lambda: False) if d.get('aula') else M4.Motor4(self.buscador(c), conf).pesquisar(alvo, quero=tuple(quero))
         avisos = []
         pid = self._guardar(bd, alvo + (f' [{d.get("quem")}]' if d.get('quem') else ''), quero, fontes, res, aula=bool(d.get('aula')), avisar=avisos.append)
         rel = res.get('relatorio') or {}
-        return {'pesquisa_id': pid, 'avisos': avisos, 'achados': res.get('achados', [])[:int(d.get('limite') or 60)],
+        return {'pesquisa_id': pid, 'avisos': avisos, 'achados': res.get('achados', [])[:limite_resposta],
                 'resumo': {k: rel.get(k) for k in ('segundos', 'paginas_lidas', 'achados_por_tipo', 'duplicadas_juntadas', 'parou_por', 'por_fonte')}}
 
     # ---- aula: dados fictícios
