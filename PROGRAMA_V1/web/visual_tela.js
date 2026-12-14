@@ -3,8 +3,8 @@
   'use strict';
   const el = id => document.getElementById(id);
   const ref = el('pv-ref'), candidatos = el('pv-candidatos'), bt = el('pv-comparar'), status = el('pv-status'), lista = el('pv-lista');
-  const giros=el('pv-giros'), densidade=el('pv-densidade'), parar=el('pv-parar'), recortes=el('pv-recortes'), modo=el('pv-modo'), figura=el('pv-figura');
-  if (!ref || !candidatos || !bt || !status || !lista || !giros || !densidade || !parar || !recortes || !modo || !figura) return;
+  const giros=el('pv-giros'), densidade=el('pv-densidade'), parar=el('pv-parar'), recortes=el('pv-recortes'), modo=el('pv-modo'), figura=el('pv-figura'), fundo=el('pv-fundo');
+  if (!ref || !candidatos || !bt || !status || !lista || !giros || !densidade || !parar || !recortes || !modo || !figura || !fundo) return;
   let parou=false;
   parar.onclick=()=>{parou=true;parar.disabled=true;status.textContent='Parando após a leitura atual…';};
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 32;
@@ -20,7 +20,8 @@
     if(!figura.checked)return {original,figura:null};
     const sw=Math.max(1,Math.round(w*k)),sh=Math.max(1,Math.round(h*k));
     ctx.fillRect(0,0,32,32);ctx.drawImage(m,0,0,sw,sh);
-    const isolada=PQVisualFigura.isolar(ctx.getImageData(0,0,sw,sh).data,sw,sh);
+    const isolador=fundo.value==='gradual'?PQVisualFundo:PQVisualFigura;
+    const isolada=isolador.isolar(ctx.getImageData(0,0,sw,sh).data,sw,sh);
     return {original,figura:isolada?PQVisual.assinatura(isolada.pixels):null};
   }
   function evento(m, nome, iniciar) {
@@ -72,7 +73,7 @@
     if(!f||!arquivos.length||arquivos.length>12){status.textContent='Selecione uma foto e de 1 a 12 arquivos de comparação.';return;}
     parou=false;
     const rotacoes=giros.checked, n=Number(densidade.value);
-    bt.disabled=ref.disabled=candidatos.disabled=giros.disabled=densidade.disabled=recortes.disabled=modo.disabled=figura.disabled=true;
+    bt.disabled=ref.disabled=candidatos.disabled=giros.disabled=densidade.disabled=recortes.disabled=modo.disabled=figura.disabled=fundo.disabled=true;
     parar.disabled=false;
     status.textContent='Lendo a foto de referência…';
     try {
@@ -88,6 +89,6 @@
       for(const r of resultados){const li=document.createElement('li');li.textContent=r.erro?r.nome+' — '+r.erro:r.nome+' — índice '+r.nota.toFixed(1)+'/100'+(r.tempo==null?'':' · quadro em '+r.tempo.toFixed(2)+' s · '+r.quadros+' quadros')+(r.rotacao?' · giro de '+r.rotacao+'°':'')+(r.regiao?' · região '+(r.regiao.arquivo==='candidato'?'no candidato':'na referência')+' ('+r.regiao.x+','+r.regiao.y+'; '+r.regiao.lado+'/8 por lado)':'');if(!r.erro&&figura.checked)li.textContent+=r.figura?' · figura isolada':' · imagem integral (isolamento indisponível)';lista.append(li);}
       status.textContent=(parou?'Interrompido. Resultados parciais.':'Concluído.')+' Modo: '+(modo.value==='contornos'?'contornos':'cor e estrutura')+'. Índice heurístico, não probabilidade de identidade.';
     }catch(e){status.textContent=e.message;}
-    finally{bt.disabled=ref.disabled=candidatos.disabled=giros.disabled=densidade.disabled=recortes.disabled=modo.disabled=figura.disabled=false;parar.disabled=true;}
+    finally{bt.disabled=ref.disabled=candidatos.disabled=giros.disabled=densidade.disabled=recortes.disabled=modo.disabled=figura.disabled=fundo.disabled=false;parar.disabled=true;}
   };
 })();

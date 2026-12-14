@@ -2,6 +2,11 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 14/12/2026 — rodada 14: fundo gradual e componentes conexos
+- Base b828b4c6d1f56694da90fc9ab197fa8de37f3745. Novo visual_fundo.js, modelo bilinear de fundo estimado pelos quatro cantos; valida bordas, calcula diferença RGB e separa componentes conexos. Preserva furos internos, descarta ruído pequeno e recusa múltiplos componentes relevantes. Normaliza posição e tamanho com proporção preservada. Seletor opcional, método uniforme anterior permanece padrão; se não houver isolamento em ambas as imagens, usa comparação integral.
+- Teste local executado em Node 22.16.0/Linux: 9/9 testes aprovados, incluindo 500 posições e tamanhos de quadrados sintéticos, fundos graduais/uniformes, furos, ruído, componentes ambíguos, dimensões inválidas. Comando: node --test teste_visual_fundo.js, em PROGRAMA_V1/web. Blobs dos arquivos testados: visual_fundo.js 796b80915e4cb53dac344bc0ea55cafa625df190; teste_visual_fundo.js b8ec89ebad63af7c3b9fea896bb77cee10cfc817.
+- Limitações: heurística 2D de baixa resolução, limiares fixos e fundo aproximadamente bilinear; não identifica objetos semanticamente, não segmenta paisagens complexas e não mede profundidade. A integração na interface, vídeos, fotografias reais, regressão integral e instaladores não foram testados nesta rodada. Nenhuma alteração de dados, rede ou quarentena.
+
 ## 13/12/2026 — rodada 13: isolamento experimental de figura
 - Base befc39baadc47075e0258e6659dd4e045fd0a4b4. Módulo visual_figura.js: estima cor mediana da borda em raster de até 32×32, verifica uniformidade, propaga fundo conectado às bordas, isola caixa da figura e centraliza com proporção preservada. Fundo de contraste preto ou branco evita apagar figuras claras. Recusa imagens uniformes, bordas heterogêneas, figuras muito pequenas/grandes e dimensões inválidas. Opção desligada por padrão; não altera os módulos anteriores.
 - Compara figuras somente quando ambos os arquivos/quadros permitem isolamento; senão usa ambas as assinaturas integrais. Se habilitado, resultados isolados precedem os integrais, inclusive na escolha e refinamento dos melhores quadros. Indicação textual de qual procedimento foi usado.
