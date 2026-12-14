@@ -2,6 +2,12 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 14/12/2026 — rodada 20: cancelamento cooperativo e resumo parcial
+- Base 06fbedf60fece1fa6ca9038f320713debb8de964. Novo pq/ciclo.py centraliza o estado parcial de cada pesquisa, cancela antes de iniciar quando solicitado e calcula tempo, ordenação e contagens por tipo também no cancelamento. Falha ao coletar o relatório da camada não descarta os achados parciais; erros reais não são convertidos em cancelamentos. Libera a referência interna à sessão ao terminar.
+- Motor4 usa verificações adicionais antes dos pedidos às fontes, consultas relaxadas e páginas, após contabilização dos bytes recebidos e durante processamento de candidatos e mídias. Mantém o resumo normal e a API existente. A interrupção é cooperativa: não interrompe a chamada de rede ou parser já em execução, nem garante cancelamento instantâneo.
+- Testes efetivamente executados em Python 3.13.5/Linux: 8/8 aprovados em 0,002 s, incluindo 1.000 achados sintéticos para ordenação e contagens, cancelamento antes de iniciar, cinco pedidos simulados até interrupção, erro de relatório e preservação do resultado parcial. Comando em PROGRAMA_V1: python -W error::ResourceWarning -m unittest discover -s testes -p teste_ciclo.py -v. Blobs testados: ciclo.py 896a08b2d2aa0774657f983970bcfa6d2b4c6654; teste_ciclo.py bd023ecbfa4d1c978bc192fd6391cd380fe18770.
+- Testes isolados usam motor simulado; integração real de Motor4, rede, persistência, interface e instaladores não executados. Não implementa retomada após fechamento ou falha do processo. Não altera esquema, dados, rotas, quarentena ou versões anteriores.
+
 ## 14/12/2026 — rodada 19: escopo e cobertura da comparação histórica
 - Base 724a4b85744d2a671666c0dad338336123bb8b3e. Compara campos registrados de alvo, tipos solicitados e fontes selecionadas, sem tratar ausência de informação como igualdade. Diferença de ordem/duplicação nas listas não altera a comparação de escopo; não presume equivalência das demais configurações.
 - Para cada grupo presente nas duas pesquisas, detalha hashes completos por destino final, mostrando separadamente igualdade, diferença e ausência de dados comparáveis. Mantém campos anteriores da API e acrescenta escopo, cobertura_corpo e destinos. A cobertura conta grupos presentes, não páginas removidas. Painel histórico exibe alertas e detalhes expansíveis dos destinos, mantendo limite visual de 200 grupos.

@@ -29,6 +29,7 @@ from .qualidade import relevancia, limite, url_valida, chave_obra
 from .procedencia import chave_url, preservar
 from .midias import complementar
 from .evidencias import registrar as registrar_leitura
+from .ciclo import Cancelado, executar, resumir, verificar
 
 norm, tokens = mp.norm, mp.tokens
 RASTREIO = re.compile(r'^(utm_|fbclid|gclid|ref$|ref_src|igshid|mc_|si$)')
@@ -165,9 +166,6 @@ def extrair(corpo, base, content_type=''):
         return r
 
 
-class Cancelado(Exception):
-    pass
-
 
 class Motor4(mp.Motor):
     """config extra: 'catalogo' (dict nome->fonte, já com aprendidas), 'dominios_bons' (dict host->nota 0..1), 'chaves' (nome->chave de API)."""
@@ -182,8 +180,7 @@ class Motor4(mp.Motor):
             self.andamento(k)
         except Exception:
             pass
-        if self.parar:
-            raise Cancelado()
+        verificar(self.parar)
 
     def _relevancia(self, texto, alvo_tok, obrig, excl):
         return relevancia(texto, alvo_tok, obrig, excl)
@@ -197,13 +194,7 @@ class Motor4(mp.Motor):
         return todas
 
     def pesquisar(self, alvo, quero=('texto',), obrigatorios=(), excluidos=(), sementes_extras=()):
-        try:
-            return self._pesquisar(alvo, quero, obrigatorios, excluidos, sementes_extras)
-        except Cancelado:
-            r = getattr(self, '_parcial', None) or {'alvo': alvo, 'achados': [], 'relatorio': {}}
-            r['relatorio']['parou_por'] = 'parado pelo doug'
-            r['decisao'] = 'parado'
-            return r
+        return executar(self, alvo, lambda: self._pesquisar(alvo, quero, obrigatorios, excluidos, sementes_extras))
 
     _DECOR = re.compile(r'(^|[/_.\-])(logo|logos|favicon|sprite|icon|icons|avatar|badge|og[-_]?image|opengraph|social[-_]?card|placeholder)([/_.\-]|$)'
                         r'|[-_]og\.(png|jpe?g|webp)|githubassets\.com|/static/(browse|images)/|gravatar\.com|/assets/(img|images)/(logo|brand)', re.I)
@@ -298,6 +289,7 @@ class Motor4(mp.Motor):
         escolhidas = [n for n in cfg['fontes'] if n in fontes]
         n0 = 0
         for i, nome in enumerate(escolhidas):
+            verificar(self.parar)
             rel['parou_por'] = limite(cfg, rel, time.monotonic() - t0)
             if rel['parou_por']:
                 break
@@ -315,11 +307,13 @@ class Motor4(mp.Motor):
             else:
                 url = f['url'].replace('{q}', q)
             self._ev(fase='fonte', fonte=nome, nome=f.get('nome', nome), i=i + 1, de=len(escolhidas))
+            verificar(self.parar)
             rel['pedidos_fontes'] += 1
             reg = self.b.buscar_pagina(url)
             info = {'decisao': reg['decisao'], 'bytes': reg['bytes'], 'segundos': reg.get('segundos'), 'detalhe': str(reg.get('detalhe') or '')[:160]}
             rel['por_fonte'][nome] = info
             rel['bytes_lidos'] += reg['bytes']
+            verificar(self.parar)
             if reg['decisao'] not in ('lido', 'lido_truncado'):
                 self._ev(fase='fonte_fim', fonte=nome, decisao=reg['decisao'], candidatos=0)
                 continue
@@ -336,15 +330,18 @@ class Motor4(mp.Motor):
                 # 06/12/2026 (achado na pesquisa de bolsa): Hugging Face, GitLab, Stack Overflow e npm exigem TODAS as palavras;
                 # a frase inteira voltava vazia ('FinGPT financial large language model' = 0, 'FinGPT' = 20). Tenta com menos palavras.
                 for termo in self._consultas_relaxadas(alvo, tok_forte):
+                    verificar(self.parar)
                     rel['parou_por'] = limite(cfg, rel, time.monotonic() - t0)
                     if rel['parou_por']:
                         break
                     url2 = f['url'].replace('{q}', quote(termo, safe=''))
                     if f.get('chave'):
                         url2 = url2.replace('{chave}', quote((cfg.get('chaves') or {}).get(nome, '')))
+                    verificar(self.parar)
                     rel['pedidos_fontes'] += 1
                     reg2 = self.b.buscar_pagina(url2)
                     rel['bytes_lidos'] += reg2['bytes']
+                    verificar(self.parar)
                     if reg2['decisao'] not in ('lido', 'lido_truncado'):
                         continue
                     try:
@@ -357,6 +354,7 @@ class Motor4(mp.Motor):
             info['candidatos'] = len(cands)
             self._ev(fase='fonte_fim', fonte=nome, decisao=reg['decisao'], candidatos=len(cands))
             for c in cands:
+                verificar(self.parar)
                 if not isinstance(c, dict) or not url_valida(c.get('url')):
                     rel['urls_invalidas'] += 1
                     continue
@@ -374,11 +372,13 @@ class Motor4(mp.Motor):
 
         # ---- rodadas de profundidade
         for rodada in range(1, cfg['rodadas'] + 1):
+            verificar(self.parar)
             if rel['parou_por']:
                 break
             novos, proxima, lidas_nesta = 0, [], 0
             self._ev(fase='rodada', rodada=rodada, fila=len(fila))
             while fila:
+                verificar(self.parar)
                 rel['parou_por'] = limite(cfg, rel, time.monotonic() - t0, paginas=True)
                 if rel['parou_por']:
                     break
@@ -391,6 +391,7 @@ class Motor4(mp.Motor):
                     continue
                 vistos.add(url)
                 self._ev(fase='lendo', url=url[:140], rodada=rodada, lidas=rel['paginas_lidas'], teto=cfg['max_paginas'])
+                verificar(self.parar)
                 rel['pedidos_paginas'] += 1
                 reg = self.b.buscar_pagina(url)
                 rel['por_decisao'][reg['decisao']] = rel['por_decisao'].get(reg['decisao'], 0) + 1
@@ -402,6 +403,7 @@ class Motor4(mp.Motor):
                     continue
                 rel['paginas_lidas'] += 1
                 dom['lidas'] += 1
+                verificar(self.parar)
                 pg = extrair(reg['corpo'], reg['url_final'], reg.get('content_type', ''))
                 for osd in pg.get('opensearch') or []:
                     if osd and osd not in rel['fontes_sugeridas']:
@@ -444,6 +446,7 @@ class Motor4(mp.Motor):
                 novos += 1
                 self._ev(fase='achado', tipo='texto', titulo=pg['titulo'][:90], fonte=host, total=len(achados))
                 for (u, alt) in pg['imagens']:
+                    verificar(self.parar)
                     if not url_valida(u):
                         rel['urls_invalidas'] += 1
                         continue
@@ -453,8 +456,10 @@ class Motor4(mp.Motor):
                     if self._rel_link(u + ' ' + alt, alvo_tok) > 0 or alt == 'og:image':
                         candidato({'url': u, 'titulo': alt if alt != 'og:image' else pg['titulo'], 'pagina': url}, 'imagem', url, filtrar=False)
                 for (u, alt) in pg['videos']:
+                    verificar(self.parar)
                     candidato({'url': u, 'titulo': alt if alt not in ('vídeo embutido', 'og:video') else pg['titulo'], 'pagina': url}, 'video', url, filtrar=False)
                 for (u, anc) in pg['links']:
+                    verificar(self.parar)
                     if not url_valida(u):
                         rel['urls_invalidas'] += 1
                         continue
@@ -474,12 +479,7 @@ class Motor4(mp.Motor):
                 rel['parou_por'] = 'sem mais links ligados ao alvo'
                 break
         rel['parou_por'] = rel['parou_por'] or 'rodadas acabaram'
-        ordem = {'texto': 0, 'referencia': 1, 'produto': 2, 'video': 3, 'imagem': 4, 'programa': 5}
-        achados.sort(key=lambda a: (ordem.get(a['tipo'], 9), a.get('foco') != 'titulo', -(a.get('relevancia') or 0)))
-        rel['segundos'] = round(time.monotonic() - t0, 2)
-        rel['achados_por_tipo'] = {}
-        for a in achados:
-            rel['achados_por_tipo'][a['tipo']] = rel['achados_por_tipo'].get(a['tipo'], 0) + 1
+        resumir(achados, rel, time.monotonic() - t0)
         rel['camada'] = self.b.relatorio()
         self._ev(fase='fim', total=len(achados), segundos=rel['segundos'])
         return {'alvo': alvo, 'decisao': 'ok', 'achados': achados, 'relatorio': rel}
