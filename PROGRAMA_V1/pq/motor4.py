@@ -28,6 +28,7 @@ from . import fontes as FT  # noqa: E402
 from .qualidade import relevancia, limite, url_valida, chave_obra
 from .procedencia import chave_url, preservar
 from .midias import complementar
+from .evidencias import registrar as registrar_leitura
 
 norm, tokens = mp.norm, mp.tokens
 RASTREIO = re.compile(r'^(utm_|fbclid|gclid|ref$|ref_src|igshid|mc_|si$)')
@@ -419,16 +420,18 @@ class Motor4(mp.Motor):
                 texto_norm = norm(pg['texto'])
                 sh = mp._shingles(texto_norm) if len(texto_norm.split()) >= 3 else set()
                 dup = next((i for s, i in shing if sh and mp._jaccard(s, sh) >= cfg['limiar_duplicado']), None)
+                dom['no_alvo'] += 1
                 if dup is not None:
                     juntar(dup, url, url, 'texto')
+                    registrar_leitura(achados[dup], url, origem, reg)
                     continue
-                dom['no_alvo'] += 1
                 ref = chaves.get('u:' + chave_url(url))
                 trecho = self._trecho(pg['texto'], alvo_tok)
                 novo = {'tipo': 'texto', 'url': url, 'titulo': pg['titulo'], 'trecho': trecho, 'fontes': [url], 'licenca': 'ver página',
                         'relevancia': round(pont, 2), 'foco': foco, 'acesso': reg['quando'], 'sha256': reg['sha256'], 'rodada': rodada,
                         'classe': reg['classe'], 'rota': reg.get('rota'), 'dominio': host, 'descricao_site': pg.get('descricao', ''),
                         'miniatura': next((u for u, alt in pg['imagens'] if alt == 'og:image'), None), 'origem': origem}
+                registrar_leitura(novo, url, origem, reg)
                 if ref is not None and achados[ref]['tipo'] == 'referencia':       # a referência vira o texto completo
                     preservar(novo, achados[ref])
                     achados[ref] = novo

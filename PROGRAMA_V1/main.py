@@ -356,7 +356,7 @@ class Pesquisador(Programa):
                 un = M4.url_norm(a['url'])
                 antes = bd.um('SELECT pesquisa_id, (SELECT alvo FROM pesquisas WHERE id=achados.pesquisa_id) alvo FROM achados WHERE url_norm=? AND pesquisa_id<>? ORDER BY id LIMIT 1', (un, pid))
                 novos += 0 if antes else 1
-                extra = {k: a.get(k) for k in ('trecho', 'pagina', 'foco', 'rodada', 'classe', 'rota', 'sha256', 'outros_enderecos', 'descricao_site', 'acesso', 'origem', 'doi', 'referencias_originais') if a.get(k)}
+                extra = {k: a.get(k) for k in ('trecho', 'pagina', 'foco', 'rodada', 'classe', 'rota', 'sha256', 'outros_enderecos', 'descricao_site', 'acesso', 'origem', 'doi', 'referencias_originais', 'leituras') if a.get(k)}
                 bd.inserir('achados', {'pesquisa_id': pid, 'tipo': a['tipo'], 'url': a['url'], 'url_norm': un, 'titulo': (a.get('titulo') or '')[:300],
                                        'trecho': (a.get('trecho') or '')[:600], 'fontes': a.get('fontes') or [], 'licenca': a.get('licenca') or '',
                                        'miniatura': a.get('miniatura') or '', 'dominio': a.get('dominio') or (urlsplit(a['url']).hostname or ''),

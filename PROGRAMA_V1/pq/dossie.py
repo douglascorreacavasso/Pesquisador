@@ -4,9 +4,30 @@ Tem: resumo em números, achados por tipo com fonte e licença, duplicados junta
 situação de cada fonte e as decisões de cada página. Claude, 02/12/2026."""
 import html
 from .dossie_seguro import link_seguro, foto_segura as _foto
+from .evidencias import resumo as resumo_leituras
 
 E = html.escape
 NOMES = {'texto': 'Textos', 'referencia': 'Referências (artigos, livros, discussões)', 'produto': 'Produtos e anúncios', 'video': 'Vídeos', 'imagem': 'Imagens', 'programa': 'Programas'}
+
+
+def _leituras(registros):
+    registros = [r for r in registros if isinstance(r, dict)]
+    if not registros:
+        return ''
+    cont = resumo_leituras(registros)
+    linhas = []
+    for r in registros:
+        linhas.append('<li>Pedido: ' + link_seguro(r.get('url')) +
+                      '<br>Destino: ' + link_seguro(r.get('url_final')) +
+                      '<br>Origem da descoberta: ' + E(str(r.get('origem') or '?')) +
+                      ' · ' + E(str(r.get('quando') or '?')) +
+                      ' · ' + E(str(r.get('decisao') or '?')) +
+                      (' · conteúdo truncado' if r.get('truncado') else '') +
+                      '<br>SHA-256 dos bytes recebidos: ' + E(str(r.get('sha256') or 'indisponível')) + '</li>')
+    return (f'<details><summary>{len(registros)} leituras registradas · {cont["hosts"]} hosts finais · '
+            f'{cont["hashes"]} hashes distintos</summary><p class="meta">Essas contagens não confirmam independência, '
+            'veracidade ou concordância factual. Hash de resposta truncada identifica apenas os bytes recebidos.</p><ul>' +
+            ''.join(linhas) + '</ul></details>')
 
 
 def montar(p, downloads, dados, aula=False):
@@ -52,6 +73,7 @@ table{{border-collapse:collapse;width:100%;background:#fff}}td,th{{border:1px so
                      + (f'<p class="meta">DOI: {E(str(ex["doi"]))}</p>' if ex.get('doi') else '')
                      + ('<details><summary>Endereços alternativos</summary><ul>' + ''.join('<li>' + link_seguro(u) + '</li>' for u in aliases) + '</ul></details>' if aliases else '')
                      + ('<details><summary>Referências originais</summary><ul>' + ''.join('<li>' + link_seguro(r.get('url')) + ' · ' + E(str(r.get('titulo') or '')) + ' · ' + E(str(r.get('trecho') or '')) + ' · licença dos metadados: ' + E(str(r.get('licenca') or '?')) + '</li>' for r in refs if isinstance(r, dict)) + '</ul></details>' if refs else '')
+                     + _leituras(ex.get('leituras') or [])
                      + _foto(a.get('foto_site'), dados) + '</div>')
     if downloads:
         L.append('<h2>Downloads (quarentena)</h2><table><tr><th>Arquivo</th><th>Tipo real</th><th>Tamanho</th><th>Risco</th><th>Antivírus</th><th>Estado</th></tr>')
