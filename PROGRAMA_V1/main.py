@@ -471,7 +471,7 @@ class Pesquisador(Programa):
                 raise ValueError('o robots.txt do site não permite; não tirei a foto')
         except cb.ErroRede as e:
             raise ValueError(f'não consegui conferir o site: {e.tipo}')
-        nome = f'{a["id"]}_{int(time.time())}.png'
+        nome = f'{a["id"]}_{int(time.time())}_{uuid.uuid4().hex}.png'
         t0 = time.time()
         r = FO.fotografar(url, os.path.join(self.dados, 'fotos_sites', nome))
         if not r['ok']:
