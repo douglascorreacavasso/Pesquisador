@@ -156,6 +156,27 @@ $('#r-lista').onclick = ev => {
 $$('#r-filtros [data-f]').forEach(b => b.onclick = () => { E.filtro = b.dataset.f; $$('#r-filtros [data-f]').forEach(x => x.classList.toggle('ativo', x === b)); desenharAchados(); });
 $('#r-sonovos').onchange = desenharAchados; $('#r-filtro-txt').oninput = desenharAchados;
 $('#r-escolher').onchange = () => { E.pesquisa = +$('#r-escolher').value; tentar(carregarResultados); };
+$('#r-comparar').onclick = () => tentar(async () => {
+  const atual = Number(E.pesquisa);
+  if (!Number.isInteger(atual) || atual < 1) { aviso('Abra uma pesquisa primeiro.', 'erro'); return; }
+  const rec = (await api('recentes')).filter(r => r.id < atual);
+  if (!rec.length) { aviso('Não há pesquisa anterior entre as 20 recentes.', 'erro'); return; }
+  const aula = emAula();
+  modal('<h2>Comparar pesquisas</h2><p>Escolha uma pesquisa anterior entre as recentes. Compare preferencialmente pesquisas com o mesmo alvo e configurações.</p><label class="campo">Pesquisa anterior<select id="hist-anterior">'+rec.map(r=>'<option value="'+Number(r.id)+'">'+esc(r.alvo)+' · '+esc(r.quando)+'</option>').join('')+'</select></label><button class="bt forte" id="hist-executar">Comparar</button><div id="hist-saida" role="status"></div>');
+  $('#hist-executar').onclick = () => tentar(async () => {
+    const saida = $('#hist-saida'), b = $('#hist-executar');
+    b.disabled = true;
+    try {
+      if (emAula() !== aula) throw new Error('Modo alterado. Reabra a comparação.');
+      saida.textContent = 'Comparando registros salvos…';
+      const r = await api('comparar_historico', {anterior: Number($('#hist-anterior').value), atual, aula});
+      const c = r.contagens, nomes = {apareceu:'Apareceu', nao_reencontrado:'Não reencontrado', presente:'Presente nos dois'};
+      const corpos = {hashes_iguais:'Hashes iguais nos destinos comparáveis', hashes_diferentes:'Hashes diferentes nos destinos comparáveis', nao_comparavel:'Corpo não comparável'};
+      saida.innerHTML = '<p><b>'+esc(r.anterior.alvo)+'</b> ('+esc(r.anterior.quando)+') → <b>'+esc(r.atual.alvo)+'</b> ('+esc(r.atual.quando)+')</p><p>'+esc(r.aviso)+'</p><p>'+c.apareceu+' apareceu(ram) · '+c.nao_reencontrado+' não reencontrado(s) · '+c.presente+' presente(s)</p><p class="fraco">Mostrando até 200 de '+r.itens.length+' grupos por endereço e tipo; a contagem acima inclui todos.</p><ol class="texto-longo">'+r.itens.slice(0,200).map(x=>'<li><b>'+esc(nomes[x.estado])+'</b> · '+esc(x.tipo)+' · '+esc(x.url)+'<br>'+esc(x.titulos_agora.join(' · ')||x.titulos_antes.join(' · '))+'<br>'+esc(corpos[x.corpo])+(x.metadados_diferentes?' · título ou trecho diferente':'')+'</li>').join('')+'</ol>';
+    } catch(e) { saida.textContent = e.message; }
+    finally { b.disabled = false; }
+  });
+});
 $('#r-dossie').onclick = () => E.pesquisa && tentar(async () => { const r = await api('dossie', { id: E.pesquisa }); window.open(r.url, '_blank'); aviso('Dossiê salvo em ' + r.arquivo, 'ok'); });
 $('#r-exemplo').onclick = () => E.p && tentar(async () => {
   const nota = E.p.exemplo ? '' : (prompt('Uma nota para este exemplo (opcional):', E.p.alvo) ?? null); if (nota === null) return;

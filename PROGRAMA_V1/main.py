@@ -409,6 +409,19 @@ class Pesquisador(Programa):
             p['achados'] = bd.q('SELECT * FROM achados WHERE pesquisa_id=? ORDER BY id', (d['id'],))
         return p
 
+    def a_comparar_historico(self, d):
+        from pq.historico import comparar
+        a, b = d.get('anterior'), d.get('atual')
+        if type(a) is not int or type(b) is not int or min(a, b) < 1 or a >= b:
+            raise ValueError('Selecione duas pesquisas distintas em ordem de criação.')
+        bd = self._bd(d)
+        with bd.transacao():
+            anterior = self.a_pesquisa({'id': a, 'aula': bool(d.get('aula'))})
+            atual = self.a_pesquisa({'id': b, 'aula': bool(d.get('aula'))})
+        return {**comparar(anterior, atual),
+                'anterior': {k: anterior[k] for k in ('id', 'alvo', 'quando')},
+                'atual': {k: atual[k] for k in ('id', 'alvo', 'quando')}}
+
     def a_pesquisa_apagar(self, d):
         bd = self._bd(d)
         with bd.transacao():
