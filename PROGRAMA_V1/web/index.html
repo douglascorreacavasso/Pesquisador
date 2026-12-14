@@ -109,6 +109,8 @@
     </div>
     <label class="campo">Método de comparação<select id="pv-modo"><option value="cor" selected>Cor e estrutura (original)</option><option value="contornos">Contornos e contraste (experimental)</option></select></label>
     <p class="fraco">Contornos ignora a cor absoluta e pode considerar contraste invertido semelhante. Imagens quase uniformes não fornecem evidência suficiente neste modo.</p>
+    <label class="chk"><input id="pv-figura" type="checkbox"> Isolar figura em fundo uniforme (experimental)</label>
+    <p class="fraco">Centraliza e normaliza o tamanho da figura se as duas imagens permitem isolamento. Se não, compara as imagens inteiras. Resultados isolados têm prioridade sobre os integrais, inclusive nos quadros de vídeo. Não estima profundidade nem segmenta fundos complexos.</p>
     <label class="chk"><input id="pv-recortes" type="checkbox"> Comparar recortes parciais (18 regiões por imagem; pode aumentar falsos positivos)</label>
     <p class="fraco">Vídeos: até 200 MiB, até quatro quadros adicionais perto dos melhores resultados. Use arquivos confiáveis; formatos dependem do navegador. A análise não é exaustiva.</p>
     <button class="bt forte" id="pv-comparar" data-dica="Comparar visualmente|Ordena as fotos e vídeos locais pela semelhança de cor e estrutura.">Comparar arquivos</button>
@@ -194,6 +196,7 @@
 <script src="visual_avancado.js"></script>
 <script src="visual_recortes.js"></script>
 <script src="visual_contornos.js"></script>
+<script src="visual_figura.js"></script>
 <script src="visual_tela.js"></script>
 <script src="app.js"></script>
 <script id="aviso-so-no-computador">/* programa local: fora do proprio PC, manda para o aviso */
