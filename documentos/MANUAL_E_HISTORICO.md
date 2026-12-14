@@ -2,6 +2,12 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 14/12/2026 — rodada 26: admissão coordenada de pesquisas
+- Base 0e6c007f7d7590c6ecdc1ec27ec79c57a748eb4a. Novo pq/vagas.py, trava de admissão compartilhada entre pesquisa assíncrona da interface e pesquisa rápida síncrona. Uma pesquisa real e uma fictícia podem coexistir; segunda pesquisa do mesmo modo recebe erro explícito antes de iniciar. Não há fila automática nem cancelamento do trabalho existente. Tokens de identidade impedem que liberação repetida ou antiga libere uma nova pesquisa.
+- Reserva após validação da configuração, antes de iniciar a thread; libera em falha de registro/inicialização e na finalização do trabalhador. Pesquisa rápida usa context manager para liberar mesmo em exceção. Mantém dados existentes e não altera a política de rede.
+- Testes realmente executados em Linux/Python 3.13.5: 5/5 aprovados em 0,155 s. Teste concorrente: 100 disputas de oito threads (800 tentativas), exatamente duas admissões por disputa (uma em cada modo), 600 recusas esperadas. Inclui falhas, liberação repetida, isolamento de modos e colisão de ocupação. Comando em PROGRAMA_V1: python -W error::ResourceWarning -m unittest discover -s testes -p teste_vagas.py -v. Blobs testados: vagas.py 84d56abcbb770d5445cf3fa8ff6b663e7df37ea9; teste_vagas.py 60c8d2ecb984dc77e4ab13ba0223ba0848c82724.
+- Limitações: o limite vale para as duas entradas de pesquisa no mesmo processo, não para outros endpoints de rede, outros processos ou downloads. Escolha conservadora de uma pesquisa por modo, sem configuração ou fila nesta versão. Teste do módulo isolado, integração main.py, navegador, núcleo externo e instaladores não executados. Não implementa checkpoints persistentes.
+
 ## 14/12/2026 — rodada 25: retenção controlada do acompanhamento
 - Base 64580bec847b15999e9110c9e2addb74c7a4638b. Novo pq/registro_tarefas.py com trava reentrante para operações do registro e limpeza sob demanda ao adicionar ou consultar. Retém até 100 tarefas concluídas por até 24 horas após a conclusão, em memória, sem expirar tarefas ativas. Não modifica o banco de dados, os dossiês ou os resultados persistidos. Protege colisões de identificadores e descarta apenas o registro correspondente quando a inicialização da thread falha.
 - Integração ao main.py sem alteração do formato de respostas para tarefas válidas; mensagem de acompanhamento indisponível orienta consultar o histórico de pesquisas salvas.

@@ -44,6 +44,7 @@ from pq.aprendizado import registrar as registrar_aprendizado  # noqa: E402
 from pq.limites_pedido import limites, inteiro  # noqa: E402
 from pq import tarefas as TF  # noqa: E402
 from pq.registro_tarefas import RegistroTarefas  # noqa: E402
+from pq.vagas import VagasPesquisa  # noqa: E402
 
 PORTA = int(os.environ.get('PQ_PORTA', '47910'))
 VERSAO = '4.0'
@@ -67,6 +68,7 @@ class Pesquisador(Programa):
         self.b = Banco(os.path.join(self.dados, 'pesquisador.sqlite'))
         self.ba = Banco(os.path.join(self.dados, 'aula.sqlite'))
         self.tarefas = RegistroTarefas()
+        self.vagas_pesquisa = VagasPesquisa()
         self.tor = None
         self._semear_aula()
 
@@ -308,15 +310,17 @@ class Pesquisador(Programa):
         t = TF.iniciar(tid, alvo, d.get('aula'))
         conf = {'fontes': fontes, **limites(d, c), 'chaves': c['chaves'], 'catalogo': self.catalogo(bd),
                 'dominios_bons': {r['host']: r['nota'] for r in bd.q('SELECT host, nota FROM dominios WHERE nota>0')}}
-        self.tarefas.adicionar(tid, t)
+        vaga = self.vagas_pesquisa.reservar(t['aula'])
         try:
-            threading.Thread(target=self._rodar, args=(t, bd, c, conf, alvo, quero, d), daemon=True).start()
+            self.tarefas.adicionar(tid, t)
+            threading.Thread(target=self._rodar, args=(t, bd, c, conf, alvo, quero, d, vaga), daemon=True).start()
         except Exception:
             self.tarefas.descartar_nao_iniciada(tid, t)
+            self.vagas_pesquisa.liberar(vaga)
             raise
         return {'tarefa': tid}
 
-    def _rodar(self, t, bd, c, conf, alvo, quero, d):
+    def _rodar(self, t, bd, c, conf, alvo, quero, d, vaga):
         def andamento(ev):
             ev['t'] = TF.segundos(t)
             t['eventos'].append(ev)
@@ -351,7 +355,10 @@ class Pesquisador(Programa):
                     tor.parar()
                 except Exception:
                     pass
-            TF.finalizar(t)
+            try:
+                TF.finalizar(t)
+            finally:
+                self.vagas_pesquisa.liberar(vaga)
 
     def _guardar(self, bd, alvo, quero, fontes, res, aula=False, avisar=None):
         rel = res.get('relatorio') or {}
@@ -660,12 +667,13 @@ class Pesquisador(Programa):
         limite_resposta = inteiro(d.get('limite'), 60, 1, 1000, 'limite')
         conf = {'fontes': fontes, **limites(d, c, rapida=True), 'chaves': c['chaves'], 'catalogo': self.catalogo(bd),
                 'dominios_bons': {r['host']: r['nota'] for r in bd.q('SELECT host, nota FROM dominios WHERE nota>0')}}
-        res = AU.pesquisar(alvo, lambda e: None, lambda: False) if d.get('aula') else M4.Motor4(self.buscador(c), conf).pesquisar(alvo, quero=tuple(quero))
-        avisos = []
-        pid = self._guardar(bd, alvo + (f' [{d.get("quem")}]' if d.get('quem') else ''), quero, fontes, res, aula=bool(d.get('aula')), avisar=avisos.append)
-        rel = res.get('relatorio') or {}
-        return {'pesquisa_id': pid, 'avisos': avisos, 'achados': res.get('achados', [])[:limite_resposta],
-                'resumo': {k: rel.get(k) for k in ('segundos', 'paginas_lidas', 'achados_por_tipo', 'duplicadas_juntadas', 'parou_por', 'por_fonte')}}
+        with self.vagas_pesquisa.ocupar(d.get('aula')):
+            res = AU.pesquisar(alvo, lambda e: None, lambda: False) if d.get('aula') else M4.Motor4(self.buscador(c), conf).pesquisar(alvo, quero=tuple(quero))
+            avisos = []
+            pid = self._guardar(bd, alvo + (f' [{d.get("quem")}]' if d.get('quem') else ''), quero, fontes, res, aula=bool(d.get('aula')), avisar=avisos.append)
+            rel = res.get('relatorio') or {}
+            return {'pesquisa_id': pid, 'avisos': avisos, 'achados': res.get('achados', [])[:limite_resposta],
+                    'resumo': {k: rel.get(k) for k in ('segundos', 'paginas_lidas', 'achados_por_tipo', 'duplicadas_juntadas', 'parou_por', 'por_fonte')}}
 
     # ---- aula: dados fictícios
     def _semear_aula(self):
