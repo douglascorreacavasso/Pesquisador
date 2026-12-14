@@ -45,6 +45,7 @@ from pq.limites_pedido import limites, inteiro  # noqa: E402
 from pq import tarefas as TF  # noqa: E402
 from pq.registro_tarefas import RegistroTarefas  # noqa: E402
 from pq.vagas import VagasPesquisa  # noqa: E402
+from pq import sessoes as SS  # noqa: E402
 
 PORTA = int(os.environ.get('PQ_PORTA', '47910'))
 VERSAO = '4.0'
@@ -67,6 +68,7 @@ class Pesquisador(Programa):
         os.makedirs(self.saida, exist_ok=True)
         self.b = Banco(os.path.join(self.dados, 'pesquisador.sqlite'))
         self.ba = Banco(os.path.join(self.dados, 'aula.sqlite'))
+        self.instancia_pesquisa = uuid.uuid4().hex
         self.tarefas = RegistroTarefas()
         self.vagas_pesquisa = VagasPesquisa()
         self.tor = None
@@ -306,19 +308,33 @@ class Pesquisador(Programa):
         c = self.cfg(bd)
         quero = [t for t in (d.get('quero') or ['texto', 'imagem', 'video']) if t in TIPOS] or ['texto']
         fontes = [f for f in (d.get('fontes') or c['fontes_ligadas'])]
-        tid = uuid.uuid4().hex[:10]
+        tid = uuid.uuid4().hex
         t = TF.iniciar(tid, alvo, d.get('aula'))
         conf = {'fontes': fontes, **limites(d, c), 'chaves': c['chaves'], 'catalogo': self.catalogo(bd),
                 'dominios_bons': {r['host']: r['nota'] for r in bd.q('SELECT host, nota FROM dominios WHERE nota>0')}}
         vaga = self.vagas_pesquisa.reservar(t['aula'])
+        registrada = False
         try:
+            SS.iniciar(bd, tid, self.instancia_pesquisa, alvo, agora())
+            registrada = True
             self.tarefas.adicionar(tid, t)
             threading.Thread(target=self._rodar, args=(t, bd, c, conf, alvo, quero, d, vaga), daemon=True).start()
         except Exception:
-            self.tarefas.descartar_nao_iniciada(tid, t)
-            self.vagas_pesquisa.liberar(vaga)
+            try:
+                self.tarefas.descartar_nao_iniciada(tid, t)
+                if registrada:
+                    self._registrar_falha_sessao(bd, tid)
+            finally:
+                self.vagas_pesquisa.liberar(vaga)
             raise
         return {'tarefa': tid}
+
+    def _registrar_falha_sessao(self, bd, tid):
+        try:
+            SS.falhar(bd, tid)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).warning('Não foi possível atualizar o diário da pesquisa.')
 
     def _rodar(self, t, bd, c, conf, alvo, quero, d, vaga):
         def andamento(ev):
@@ -343,12 +359,13 @@ class Pesquisador(Programa):
                     m.parar = True
                 res = m.pesquisar(alvo, quero=tuple(quero), obrigatorios=[x for x in (d.get('obrigatorios') or []) if x],
                                   excluidos=[x for x in (d.get('excluidos') or []) if x], sementes_extras=sementes)
-            t['pesquisa_id'] = self._guardar(bd, alvo, quero, conf['fontes'], res, aula=t['aula'], avisar=t['avisos'].append)
+            t['pesquisa_id'] = self._guardar(bd, alvo, quero, conf['fontes'], res, aula=t['aula'], avisar=t['avisos'].append, sessao=t['id'])
             t['decisao'] = res.get('decisao', 'ok')
         except Exception as e:
             import traceback
             traceback.print_exc()
             t['erro'] = f'{type(e).__name__}: {e}'
+            self._registrar_falha_sessao(bd, t['id'])
         finally:
             if tor:
                 try:
@@ -360,7 +377,7 @@ class Pesquisador(Programa):
             finally:
                 self.vagas_pesquisa.liberar(vaga)
 
-    def _guardar(self, bd, alvo, quero, fontes, res, aula=False, avisar=None):
+    def _guardar(self, bd, alvo, quero, fontes, res, aula=False, avisar=None, sessao=None):
         rel = res.get('relatorio') or {}
         ach = res.get('achados') or []
         with bd.transacao():
@@ -391,9 +408,14 @@ class Pesquisador(Programa):
                      'candidatos=candidatos+?, ultimo=?, decisao=?', (nome, ok, v.get('candidatos', 0), agora(), v.get('decisao', ''), ok, v.get('candidatos', 0), agora(), v.get('decisao', '')))
             for u in rel.get('fontes_sugeridas') or []:
                 bd.x('INSERT OR IGNORE INTO fontes_sugeridas(url, pesquisa_id, quando) VALUES(?,?,?)', (u, pid, agora()))
+            if sessao is not None:
+                SS.concluir(bd, sessao, pid)
         if not aula:
             registrar_aprendizado(self.aprender, alvo, rel.get('dominios') or {}, avisar)
         return pid
+
+    def a_sessoes_pendentes(self, d):
+        return SS.pendentes(self._bd(d), self.instancia_pesquisa)
 
     def a_tarefas_ativas(self, d):
         return self.tarefas.ativas(d.get('aula'))
@@ -690,10 +712,12 @@ class Pesquisador(Programa):
         self.ba.x("INSERT OR IGNORE INTO fontes_sugeridas(url, pesquisa_id, quando) VALUES('https://blog-exemplo.test/opensearch.xml', ?, ?)", (pid, agora()))
 
     def a_aula_zerar(self, d):
-        self.ba.con.executescript('DELETE FROM pesquisas; DELETE FROM achados; DELETE FROM downloads; DELETE FROM fontes_aprendidas; DELETE FROM fontes_sugeridas; '
-                                  'DELETE FROM dominios; DELETE FROM uso_fontes; DELETE FROM cfg;')
-        self.ba.con.commit()
-        self._semear_aula()
+        with self.vagas_pesquisa.ocupar(True):
+            with self.ba.trava:
+                self.ba.con.executescript('DELETE FROM pesquisas; DELETE FROM achados; DELETE FROM downloads; DELETE FROM fontes_aprendidas; DELETE FROM fontes_sugeridas; '
+                                          'DELETE FROM dominios; DELETE FROM uso_fontes; DELETE FROM cfg; DELETE FROM sessoes_pesquisa;')
+                self.ba.con.commit()
+            self._semear_aula()
         return {'ok': True}
 
 

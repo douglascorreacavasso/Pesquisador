@@ -105,6 +105,12 @@ async function recuperarAcompanhamento() {
   }
 }
 $('#p-recuperar').onclick = () => tentar(recuperarAcompanhamento);
+$('#p-pendentes').onclick = () => tentar(async () => {
+  const aula = emAula(), lista = await api('sessoes_pendentes', { aula });
+  if (aula !== emAula()) return;
+  modal('<h2>Sessões sem conclusão</h2><p>Até 50 registros recentes de falhas ou pesquisas sem confirmação de salvamento em outra instância. Não são resultados recuperados; outra instância pode ainda estar ativa. Consulte o histórico antes de iniciar uma nova busca.</p>' +
+    (lista.length ? '<ul class="texto-longo">' + lista.map(x => '<li><b>'+esc(x.alvo)+'</b><br>'+esc(x.iniciada)+' · '+(x.estado === 'falha' ? 'Falha registrada' : 'Sem confirmação de salvamento')+'</li>').join('')+'</ul>' : '<p>Nenhuma sessão sem conclusão registrada neste modo.</p>'));
+});
 async function acompanhar() {
   const t = E.tarefa; if (!t || !t.id) return;
   if (t.aula !== emAula()) return setTimeout(acompanhar, 700);
