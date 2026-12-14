@@ -43,6 +43,7 @@ from pq.banco import Banco, agora  # noqa: E402
 from pq.aprendizado import registrar as registrar_aprendizado  # noqa: E402
 from pq.limites_pedido import limites, inteiro  # noqa: E402
 from pq import tarefas as TF  # noqa: E402
+from pq.registro_tarefas import RegistroTarefas  # noqa: E402
 
 PORTA = int(os.environ.get('PQ_PORTA', '47910'))
 VERSAO = '4.0'
@@ -65,7 +66,7 @@ class Pesquisador(Programa):
         os.makedirs(self.saida, exist_ok=True)
         self.b = Banco(os.path.join(self.dados, 'pesquisador.sqlite'))
         self.ba = Banco(os.path.join(self.dados, 'aula.sqlite'))
-        self.tarefas = {}
+        self.tarefas = RegistroTarefas()
         self.tor = None
         self._semear_aula()
 
@@ -307,11 +308,11 @@ class Pesquisador(Programa):
         t = TF.iniciar(tid, alvo, d.get('aula'))
         conf = {'fontes': fontes, **limites(d, c), 'chaves': c['chaves'], 'catalogo': self.catalogo(bd),
                 'dominios_bons': {r['host']: r['nota'] for r in bd.q('SELECT host, nota FROM dominios WHERE nota>0')}}
-        self.tarefas[tid] = t
+        self.tarefas.adicionar(tid, t)
         try:
             threading.Thread(target=self._rodar, args=(t, bd, c, conf, alvo, quero, d), daemon=True).start()
         except Exception:
-            self.tarefas.pop(tid, None)
+            self.tarefas.descartar_nao_iniciada(tid, t)
             raise
         return {'tarefa': tid}
 
@@ -390,7 +391,7 @@ class Pesquisador(Programa):
     def a_tarefa(self, d):
         t = self.tarefas.get(d.get('id'))
         if not t:
-            raise ValueError('tarefa não existe (o programa foi reaberto?)')
+            raise ValueError('Acompanhamento indisponível: tarefa inexistente, expirada ou programa reaberto. Consulte o histórico de pesquisas salvas.')
         return TF.consultar(t, d.get('desde'))
 
     def a_parar(self, d):

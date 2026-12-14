@@ -2,6 +2,12 @@
 
 Autor: Douglas Corrêa Cavasso. V4 em desenvolvimento; não homologado.
 
+## 14/12/2026 — rodada 25: retenção controlada do acompanhamento
+- Base 64580bec847b15999e9110c9e2addb74c7a4638b. Novo pq/registro_tarefas.py com trava reentrante para operações do registro e limpeza sob demanda ao adicionar ou consultar. Retém até 100 tarefas concluídas por até 24 horas após a conclusão, em memória, sem expirar tarefas ativas. Não modifica o banco de dados, os dossiês ou os resultados persistidos. Protege colisões de identificadores e descarta apenas o registro correspondente quando a inicialização da thread falha.
+- Integração ao main.py sem alteração do formato de respostas para tarefas válidas; mensagem de acompanhamento indisponível orienta consultar o histórico de pesquisas salvas.
+- Teste real em Linux/Python 3.13.5: 7/7 aprovados em 0,246 s. Inclui 1.000 tarefas sintéticas concorrentes em 8 threads, com 500 ativas preservadas e 100 das 500 concluídas mantidas após limpeza; expiração simulada com relógio controlado; colisões e descarte por identidade. Comando em PROGRAMA_V1: python -W error::ResourceWarning -m unittest discover -s testes -p teste_registro_tarefas.py -v. Blobs testados: registro_tarefas.py 2d7790bf39fa28df8926d0fad397464cab8a2578; teste_registro_tarefas.py 6a287dbfbd56be94e612da39a2b48f6616b5b96d.
+- Limitações: limpeza ocorre apenas nos acessos ao registro, sem serviço periódico; não limita tarefas ativas nem eventos individuais. Testes concorrentes do registro isolado, não da API completa; núcleo externo, navegador e instaladores ainda não homologados. Não oferece checkpoints persistentes ou retomada após encerramento inesperado.
+
 ## 14/12/2026 — rodada 24: acompanhamento e finalização de tarefas
 - Base e1b30a5a9c16e826499867f4b9d49faca4b73879. Novo módulo pq/tarefas.py com relógio monotônico, duração congelada após conclusão, liberação da referência ao motor e decisão final explícita. Mantém os campos da API de acompanhamento, acrescentando decisao. Cursor incremental preservado; pedidos de parada não acessam duas vezes a referência ao motor, que pode ser liberada ao finalizar.
 - Interface distingue conclusão, cancelamento com resultados parciais salvos, termo recusado e falha. Avisos auxiliares continuam visíveis. Mantém eventos e identificação da pesquisa em memória; não apaga resultados persistidos.
