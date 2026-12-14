@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const {novo,amostrar,melhor,relatorio}=require('./visual_sessao.js');
+const medir=async t=>({tempo:t,nota:t,figura:false});
+test('falha de um quadro não perde os demais',async()=>{const s=novo();await amostrar([10,20,30],async t=>{if(t===20)throw Error('codec');return medir(t);},()=>false,s);assert.equal(s.tentativas,3);assert.equal(s.medidas.length,2);assert.equal(s.melhor.tempo,30);assert.deepEqual(s.falhas,[{tempo:20,erro:'codec'}]);});
+test('refinamento mantém melhor anterior',async()=>{const s=novo();await amostrar([90],medir,()=>false,s);await amostrar([20,30],medir,()=>false,s);assert.equal(s.melhor.tempo,90);assert.equal(s.tentativas,3);});
+test('cancelamento interrompe próximas leituras',async()=>{const s=novo();await amostrar([1,2,3],medir,()=>s.tentativas>=1,s);assert.equal(s.tentativas,1);assert.equal(s.medidas.length,1);});
+test('falhas totais e resultados inválidos',async()=>{const s=novo();await amostrar([1,2,3],async t=>t===1?null:t===2?{nota:NaN,tempo:t}:{nota:101,tempo:t},()=>false,s);assert.equal(s.falhas.length,3);assert.equal(s.melhor,null);});
+test('preserva prioridade de isolamento',()=>{assert.ok(melhor({figura:true,nota:20},{figura:false,nota:99}));assert.ok(!melhor({figura:false,nota:99},{figura:true,nota:20}));});
+test('empate conserva primeiro quadro',async()=>{const s=novo();await amostrar([1,2],async t=>({tempo:t,nota:50}),()=>false,s);assert.equal(s.melhor.tempo,1);});
+test('relatório registra interrupção e escopo',()=>{const r=relatorio('foto.png',{modo:'cor'},[{nome:'video.mp4',nota:90,tempo:2}],3,true,'2026-12-14T03:00:00Z');const j=JSON.parse(JSON.stringify(r));assert.equal(j.total_selecionado,3);assert.equal(j.total_processado,1);assert.equal(j.interrompido,true);assert.equal(j.resultados[0].tempo,2);assert.match(j.aviso,/heurísticos/);});
+test('1000 tentativas com falhas alternadas',async()=>{const s=novo();await amostrar(Array.from({length:1000},(_,i)=>i),async t=>{if(t%2)throw Error('falha');return {tempo:t,nota:t%100};},()=>false,s);assert.equal(s.medidas.length,500);assert.equal(s.falhas.length,500);assert.equal(s.tentativas,1000);assert.equal(s.melhor.nota,98);});

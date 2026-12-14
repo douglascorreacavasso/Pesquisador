@@ -3,9 +3,16 @@
   'use strict';
   const el = id => document.getElementById(id);
   const ref = el('pv-ref'), candidatos = el('pv-candidatos'), bt = el('pv-comparar'), status = el('pv-status'), lista = el('pv-lista');
-  const giros=el('pv-giros'), densidade=el('pv-densidade'), parar=el('pv-parar'), recortes=el('pv-recortes'), modo=el('pv-modo'), figura=el('pv-figura'), fundo=el('pv-fundo');
-  if (!ref || !candidatos || !bt || !status || !lista || !giros || !densidade || !parar || !recortes || !modo || !figura || !fundo) return;
-  let parou=false;
+  const giros=el('pv-giros'), densidade=el('pv-densidade'), parar=el('pv-parar'), recortes=el('pv-recortes'), modo=el('pv-modo'), figura=el('pv-figura'), fundo=el('pv-fundo'), exportar=el('pv-exportar');
+  if (!ref || !candidatos || !bt || !status || !lista || !giros || !densidade || !parar || !recortes || !modo || !figura || !fundo || !exportar) return;
+  let parou=false, ultimo=null;
+  exportar.onclick=()=>{
+    if(!ultimo)return;
+    const u=URL.createObjectURL(new Blob([JSON.stringify(ultimo,null,2)],{type:'application/json'}));
+    const a=document.createElement('a');a.href=u;a.download='pesquisador-comparacao.json';
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),1000);
+  };
   parar.onclick=()=>{parou=true;parar.disabled=true;status.textContent='Parando após a leitura atual…';};
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 32;
   const ctx = canvas.getContext('2d', {willReadFrequently: true});
@@ -48,31 +55,28 @@
     try {
       await evento(m,'loadeddata',()=>m.src=u);
       if (!Number.isFinite(m.duration)||m.duration<=0) throw new Error('Duração indisponível.');
-      let melhor={nota:-1,tempo:0}, medidas=[];
+      const estado=PQVisualSessao.novo();
       async function medir(t){
-        if(Math.abs(m.currentTime-t)>0.001) await evento(m,'seeked',()=>m.currentTime=t);
-        const r={...PQVisualFigura.comparar(alvo,quadro(m),rotacoes,PQVisualContornos),tempo:m.currentTime};
-        medidas.push(r);
-        if((r.figura&&!melhor.figura)||(!!r.figura===!!melhor.figura&&r.nota>melhor.nota)) melhor=r;
+        if(Math.abs(m.currentTime-t)>0.001||m.readyState<2) await evento(m,'seeked',()=>m.currentTime=t);
+        if(m.readyState<2||m.seeking)throw new Error('Quadro indisponível.');
+        return {...PQVisualFigura.comparar(alvo,quadro(m),rotacoes,PQVisualContornos),tempo:m.currentTime};
       }
-      for(const t of PQVisualAvancado.amostras(m.duration,n)){
-        if(parou) break;
-        await medir(t);
+      await PQVisualSessao.amostrar(PQVisualAvancado.amostras(m.duration,n),medir,()=>parou,estado);
+      if(!parou&&estado.melhor){
+        await PQVisualSessao.amostrar(PQVisualAvancado.refinar(m.duration,n,estado.medidas.filter(r=>!!r.figura===!!estado.melhor.figura)),medir,()=>parou,estado);
       }
-      if(!parou) for(const t of PQVisualAvancado.refinar(m.duration,n,medidas.filter(r=>!!r.figura===!!melhor.figura))){
-        if(parou) break;
-        await medir(t);
-      }
-      if(!medidas.length) throw new Error('Comparação interrompida antes do primeiro quadro.');
-      return {...melhor,quadros:medidas.length};
+      const resumo={quadros:estado.medidas.length,tentativas:estado.tentativas,falhas:estado.falhas,
+        interrompido:parou,duracao:m.duration,amostras:estado.medidas.map(r=>({tempo:r.tempo,nota:r.nota,figura:r.figura,rotacao:r.rotacao,regiao:r.regiao}))};
+      if(!estado.melhor)return {...resumo,erro:parou?'Comparação interrompida antes do primeiro quadro válido.':'Nenhum quadro pôde ser analisado.'};
+      return {...estado.melhor,...resumo};
     } finally { m.pause();m.removeAttribute('src');m.load();URL.revokeObjectURL(u); }
   }
   bt.onclick=async()=>{
-    lista.replaceChildren();
+    lista.replaceChildren();ultimo=null;exportar.disabled=true;
     const f=ref.files[0], arquivos=Array.from(candidatos.files);
     if(!f||!arquivos.length||arquivos.length>12){status.textContent='Selecione uma foto e de 1 a 12 arquivos de comparação.';return;}
     parou=false;
-    const rotacoes=giros.checked, n=Number(densidade.value);
+    const rotacoes=giros.checked, n=Number(densidade.value), opcoes={rotacoes,quadros_iniciais:n,recortes:recortes.checked,modo:modo.value,figura:figura.checked,fundo:fundo.value};
     bt.disabled=ref.disabled=candidatos.disabled=giros.disabled=densidade.disabled=recortes.disabled=modo.disabled=figura.disabled=fundo.disabled=true;
     parar.disabled=false;
     status.textContent='Lendo a foto de referência…';
@@ -82,11 +86,13 @@
         const a=arquivos[i];status.textContent='Comparando '+(i+1)+' de '+arquivos.length+'…';
         try {
           const r=video(a)?await lerVideo(a,alvo,rotacoes,n):PQVisualFigura.comparar(alvo,await lerImagem(a),rotacoes,PQVisualContornos);
-          resultados.push({nome:a.name,...r});
-        }catch(e){resultados.push({nome:a.name,erro:e.message});}
+          resultados.push({nome:a.name,bytes:a.size,tipo:a.type,...r});
+        }catch(e){resultados.push({nome:a.name,bytes:a.size,tipo:a.type,erro:e.message});}
       }
       resultados.sort((a,b)=>Number(!!b.figura)-Number(!!a.figura)||(b.nota??-1)-(a.nota??-1));
-      for(const r of resultados){const li=document.createElement('li');li.textContent=r.erro?r.nome+' — '+r.erro:r.nome+' — índice '+r.nota.toFixed(1)+'/100'+(r.tempo==null?'':' · quadro em '+r.tempo.toFixed(2)+' s · '+r.quadros+' quadros')+(r.rotacao?' · giro de '+r.rotacao+'°':'')+(r.regiao?' · região '+(r.regiao.arquivo==='candidato'?'no candidato':'na referência')+' ('+r.regiao.x+','+r.regiao.y+'; '+r.regiao.lado+'/8 por lado)':'');if(!r.erro&&figura.checked)li.textContent+=r.figura?' · figura isolada':' · imagem integral (isolamento indisponível)';lista.append(li);}
+      for(const r of resultados){const li=document.createElement('li');li.textContent=r.erro?r.nome+' — '+r.erro:r.nome+' — índice '+r.nota.toFixed(1)+'/100'+(r.tempo==null?'':' · quadro em '+r.tempo.toFixed(2)+' s · '+r.quadros+' quadros')+(r.rotacao?' · giro de '+r.rotacao+'°':'')+(r.regiao?' · região '+(r.regiao.arquivo==='candidato'?'no candidato':'na referência')+' ('+r.regiao.x+','+r.regiao.y+'; '+r.regiao.lado+'/8 por lado)':'');if(r.falhas&&r.falhas.length)li.textContent+=' · '+r.falhas.length+' quadro(s) com falha';if(!r.erro&&figura.checked)li.textContent+=r.figura?' · figura isolada':' · imagem integral (isolamento indisponível)';lista.append(li);}
+      ultimo=PQVisualSessao.relatorio(f.name,opcoes,resultados,arquivos.length,parou,new Date().toISOString());
+      exportar.disabled=false;
       status.textContent=(parou?'Interrompido. Resultados parciais.':'Concluído.')+' Modo: '+(modo.value==='contornos'?'contornos':'cor e estrutura')+'. Índice heurístico, não probabilidade de identidade.';
     }catch(e){status.textContent=e.message;}
     finally{bt.disabled=ref.disabled=candidatos.disabled=giros.disabled=densidade.disabled=recortes.disabled=modo.disabled=figura.disabled=fundo.disabled=false;parar.disabled=true;}

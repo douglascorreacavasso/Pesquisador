@@ -117,6 +117,8 @@
     <p class="fraco">Vídeos: até 200 MiB, até quatro quadros adicionais perto dos melhores resultados. Use arquivos confiáveis; formatos dependem do navegador. A análise não é exaustiva.</p>
     <button class="bt forte" id="pv-comparar" data-dica="Comparar visualmente|Ordena as fotos e vídeos locais pela semelhança de cor e estrutura.">Comparar arquivos</button>
     <button class="bt" id="pv-parar" disabled>Parar comparação</button>
+    <button class="bt" id="pv-exportar" disabled data-dica="Exportar relatório|Salva os resultados, opções, quadros e falhas em JSON local.">Exportar relatório JSON</button>
+    <p class="fraco">O relatório inclui nomes dos arquivos, índices, instantes amostrados, opções, falhas e indicação de interrupção. Não inclui pixels ou arquivos originais; só é salvo quando você clicar em Exportar.</p>
     <p id="pv-status" role="status" aria-live="polite"></p><ol id="pv-lista" class="texto-longo" style="overflow-wrap:anywhere"></ol>
   </div></section>
   <!-- DOWNLOADS -->
@@ -200,6 +202,7 @@
 <script src="visual_contornos.js"></script>
 <script src="visual_figura.js"></script>
 <script src="visual_fundo.js"></script>
+<script src="visual_sessao.js"></script>
 <script src="visual_tela.js"></script>
 <script src="app.js"></script>
 <script id="aviso-so-no-computador">/* programa local: fora do proprio PC, manda para o aviso */
