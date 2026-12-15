@@ -49,6 +49,7 @@ from pq import sessoes as SS  # noqa: E402
 from pq import checkpoints as CP  # noqa: E402
 from pq import rapida as PR  # noqa: E402
 from pq import recuperacao as RC  # noqa: E402
+from pq import cobertura as CO  # noqa: E402
 
 PORTA = int(os.environ.get('PQ_PORTA', '47910'))
 VERSAO = '4.0'
@@ -465,6 +466,11 @@ class Pesquisador(Programa):
             if not p:
                 raise ValueError('pesquisa não encontrada')
             p['achados'] = bd.q('SELECT * FROM achados WHERE pesquisa_id=? ORDER BY id', (d['id'],))
+        totais = dict.fromkeys(CO.ROTULOS, 0)
+        for achado in p['achados']:
+            achado['cobertura'] = CO.classificar(achado)
+            totais[achado['cobertura']['estado']] += 1
+        p['cobertura_documental'] = totais
         return p
 
     def a_comparar_historico(self, d):

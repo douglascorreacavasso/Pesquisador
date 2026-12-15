@@ -5,13 +5,14 @@ situação de cada fonte e as decisões de cada página. Claude, 02/12/2026."""
 import html
 from .dossie_seguro import link_seguro, foto_segura as _foto
 from .evidencias import resumo as resumo_leituras
+from .cobertura import classificar, resumir, ROTULOS
 
 E = html.escape
 NOMES = {'texto': 'Textos', 'referencia': 'Referências (artigos, livros, discussões)', 'produto': 'Produtos e anúncios', 'video': 'Vídeos', 'imagem': 'Imagens', 'programa': 'Programas'}
 
 
 def _leituras(registros):
-    registros = [r for r in registros if isinstance(r, dict)]
+    registros = [r for r in registros if isinstance(r, dict)] if isinstance(registros, list) else []
     if not registros:
         return ''
     cont = resumo_leituras(registros)
@@ -53,6 +54,8 @@ table{{border-collapse:collapse;width:100%;background:#fff}}td,th{{border:1px so
     if p.get('estado') == 'recuperada_parcial':
         cards = [('Achados recuperados', p.get('total', 0)), ('Novos na importação', p.get('novos', 0))]
     L.append('<div class="cards">' + ''.join(f'<div class="card"><span class="meta">{E(str(k))}</span><b>{E(str(v))}</b></div>' for k, v in cards) + '</div>')
+    L.append('<h2>Cobertura documental</h2><p class="meta">Classificação dos registros disponíveis; não verifica novamente os bytes, a veracidade ou a independência das fontes.</p><ul>' +
+             ''.join(f'<li>{E(ROTULOS[k])}: {v}</li>' for k, v in resumir(p.get('achados') or []).items()) + '</ul>')
     dup = rel.get('duplicados') or {}
     if dup:
         L.append(f'<p class="meta">Duplicidade: {dup.get("texto", 0)} pelo mesmo texto, {dup.get("endereco", 0)} pelo mesmo endereço, {dup.get("obra", 0)} pela mesma obra (critério da versão da pesquisa).</p>')
@@ -65,10 +68,11 @@ table{{border-collapse:collapse;width:100%;background:#fff}}td,th{{border:1px so
             continue
         L.append(f'<h2>{NOMES.get(tipo, tipo)} ({len(lst)})</h2>')
         for a in lst:
-            ex = a.get('extra') or {}
-            fontes = a.get('fontes') or []
-            aliases = ex.get('outros_enderecos') or []
-            refs = ex.get('referencias_originais') or []
+            ex = a.get('extra') if isinstance(a.get('extra'), dict) else {}
+            fontes = a.get('fontes') if isinstance(a.get('fontes'), list) else []
+            aliases = ex.get('outros_enderecos') if isinstance(ex.get('outros_enderecos'), list) else []
+            refs = ex.get('referencias_originais') if isinstance(ex.get('referencias_originais'), list) else []
+            cobertura = classificar(a)
             L.append(f'<div class="item"><b>{E(a["titulo"] or a["url"])}</b><br>{link_seguro(a["url"])}'
                      f'<div class="meta">licença: {E(a.get("licenca") or "?")} · domínio: {E(a.get("dominio") or "")} · acesso: {E(ex.get("acesso", ""))}'
                      + (f' · <b>já visto em {E(a["visto_em"])}</b>' if a.get('ja_visto') else '') + '</div>'
@@ -77,6 +81,7 @@ table{{border-collapse:collapse;width:100%;background:#fff}}td,th{{border:1px so
                      + (f'<p class="meta">DOI: {E(str(ex["doi"]))}</p>' if ex.get('doi') else '')
                      + ('<details><summary>Endereços alternativos</summary><ul>' + ''.join('<li>' + link_seguro(u) + '</li>' for u in aliases) + '</ul></details>' if aliases else '')
                      + ('<details><summary>Referências originais</summary><ul>' + ''.join('<li>' + link_seguro(r.get('url')) + ' · ' + E(str(r.get('titulo') or '')) + ' · ' + E(str(r.get('trecho') or '')) + ' · licença dos metadados: ' + E(str(r.get('licenca') or '?')) + '</li>' for r in refs if isinstance(r, dict)) + '</ul></details>' if refs else '')
+                     + '<p class="meta">' + E(ROTULOS[cobertura['estado']]) + '</p>'
                      + _leituras(ex.get('leituras') or [])
                      + _foto(a.get('foto_site'), dados) + '</div>')
     if downloads:

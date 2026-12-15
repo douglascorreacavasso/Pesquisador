@@ -209,19 +209,25 @@ async function carregarResultados() {
     $('#r-resumo').innerHTML = ['⚠ Checkpoint parcial; escopo, tempo e cobertura originais não registrados', '📦 '+p.total+' achados recuperados',
       '🆕 '+(p.novos || 0)+' novos no histórico no momento da importação', ...Object.entries(tipos).map(([k,v]) => (NOMES_TIPO[k] || esc(k))+': '+v)].map(x=>'<span>'+x+'</span>').join('');
   }
+  const cobertura = p.cobertura_documental || {};
+  $('#r-resumo').insertAdjacentHTML('beforeend', Object.entries(cobertura).map(([k,v])=>'<span>'+esc(ROTULOS_COBERTURA[k] || k)+': '+Number(v)+'</span>').join(''));
   desenharAchados();
 }
+const ROTULOS_COBERTURA = {completa:'Leitura integral com hash registrado', truncada:'Leitura truncada com hash registrado', sem_hash:'Registro direto sem corpo verificável', sem_leitura:'Sem leitura direta registrada'};
 function desenharAchados() {
   const p = E.p; if (!p) return;
   const so = $('#r-sonovos').checked, txt = $('#r-filtro-txt').value.toLowerCase();
   const mini = E.cfg ? E.cfg.miniaturas_web : true;
-  const l = p.achados.filter(a => (E.filtro === 'todos' || a.tipo === E.filtro) && (!so || !a.ja_visto) && (!txt || (a.titulo + ' ' + a.trecho).toLowerCase().includes(txt)));
+  const cobertura = $('#r-cobertura').value;
+  const l = p.achados.filter(a => (cobertura === 'todos' || (a.cobertura && a.cobertura.estado === cobertura)) && (E.filtro === 'todos' || a.tipo === E.filtro) && (!so || !a.ja_visto) && (!txt || (a.titulo + ' ' + a.trecho).toLowerCase().includes(txt)));
   $('#r-lista').innerHTML = l.length ? l.map(a => {
-    const fontes = a.fontes || [], ex = a.extra || {};
+    const fontes = Array.isArray(a.fontes) ? a.fontes : [], ex = a.extra || {};
+    const rotulo = ROTULOS_COBERTURA[a.cobertura?.estado];
     const im = a.miniatura && (mini || a.miniatura.startsWith('/')) ? `<img class="mini" loading="lazy" alt="" src="${esc(a.miniatura)}" onerror="this.remove()">` : '';
     return `<div class="achado" data-id="${a.id}"><div class="cab">${im}<div><h4>${esc(a.titulo || a.url)}</h4><div class="url">${esc(a.url)}</div></div></div>
       <div class="meta"><span class="tag">${NOMES_TIPO[a.tipo] || a.tipo}</span>${a.ja_visto ? `<span class="tag visto" data-dica="Já visto|Apareceu antes em ${esc(a.visto_em)}.">já visto</span>` : '<span class="tag novo">novo</span>'}
         ${fontes.length > 1 ? `<span class="tag dup" data-dica="Fontes juntadas|${esc(fontes.slice(0, 5).join(' · '))}">${fontes.length} fontes</span>` : ''}
+        ${rotulo ? '<span class="tag" data-dica="Cobertura documental|Não comprova veracidade ou independência das fontes.">'+esc(rotulo)+'</span>' : ''}
         licença: ${esc(a.licenca || '?')} · ${esc(a.dominio || '')}${a.relevancia != null ? ' · relevância ' + a.relevancia : ''}${ex.foco ? ' · ' + (ex.foco === 'titulo' ? 'no título' : 'citado') : ''}</div>
       ${a.trecho ? `<p>${esc(a.trecho.slice(0, 300))}</p>` : ''}
       ${a.foto_site ? `<img class="foto-site" alt="foto do site" src="${esc(a.foto_site)}">` : ''}
@@ -243,7 +249,7 @@ $('#r-lista').onclick = ev => {
   if (b.dataset.acao === 'copiar') { navigator.clipboard.writeText(`${a.titulo}\n${a.url}\nlicença: ${a.licenca}`).then(() => aviso('Copiado.', 'ok'), () => aviso('Não consegui copiar.', 'erro')); }
 };
 $$('#r-filtros [data-f]').forEach(b => b.onclick = () => { E.filtro = b.dataset.f; $$('#r-filtros [data-f]').forEach(x => x.classList.toggle('ativo', x === b)); desenharAchados(); });
-$('#r-sonovos').onchange = desenharAchados; $('#r-filtro-txt').oninput = desenharAchados;
+$('#r-sonovos').onchange = desenharAchados; $('#r-filtro-txt').oninput = desenharAchados; $('#r-cobertura').onchange = desenharAchados;
 $('#r-escolher').onchange = () => { E.pesquisa = +$('#r-escolher').value; tentar(carregarResultados); };
 $('#r-comparar').onclick = () => tentar(async () => {
   const atual = Number(E.pesquisa);

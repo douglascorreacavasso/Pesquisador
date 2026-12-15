@@ -90,6 +90,13 @@
         <button class="chip" data-f="imagem" data-dica="Fotos|Só imagens.">🖼 Fotos</button>
         <button class="chip" data-f="programa" data-dica="Programas|Repositórios e pacotes.">💾 Programas</button>
         <label class="chip" data-dica="Só novos|Esconde o que já tinha aparecido em pesquisas anteriores."><input type="checkbox" id="r-sonovos"> só novos</label>
+        <select id="r-cobertura" aria-label="Cobertura documental" data-dica="Cobertura documental|Filtra pelo tipo de registro de leitura, não pela veracidade do achado.">
+          <option value="todos">Toda cobertura documental</option>
+          <option value="completa">Leitura integral com hash registrado</option>
+          <option value="truncada">Leitura truncada com hash registrado</option>
+          <option value="sem_hash">Registro direto sem corpo verificável</option>
+          <option value="sem_leitura">Sem leitura direta registrada</option>
+        </select>
         <input id="r-filtro-txt" placeholder="filtrar…" data-dica="Filtrar|Escreva para filtrar pelos títulos e trechos.">
       </div>
       <div id="r-lista" class="achados"></div>
