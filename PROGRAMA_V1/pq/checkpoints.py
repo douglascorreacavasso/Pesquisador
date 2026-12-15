@@ -1,4 +1,6 @@
 """Snapshots parciais locais; não retomam a fila nem a rede."""
+import hashlib
+import hmac
 import json
 import time
 
@@ -13,12 +15,54 @@ CAMPOS = ('tipo', 'url', 'titulo', 'trecho', 'fontes', 'licenca', 'pagina',
           'referencias_originais', 'acesso')
 
 
+def _json(dados):
+    return json.dumps(dados, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(',', ':'))
+
+
+def _digest(dados, sessao, quando):
+    return hashlib.sha256(_json({'sessao': sessao, 'quando': quando, 'dados': dados}).encode('utf-8')).hexdigest()
+
+
+def _sem_constante(valor):
+    raise ValueError('Constante JSON inválida.')
+
+
+def _decodificar(conteudo, sessao, quando):
+    try:
+        if not isinstance(conteudo, str) or len(conteudo.encode('utf-8')) > TETO:
+            raise ValueError('Tamanho inválido.')
+        dados = json.loads(conteudo, parse_constant=_sem_constante)
+        if (not isinstance(dados, dict) or type(dados.get('versao')) is not int
+                or dados['versao'] not in (1, 2) or not isinstance(dados.get('alvo'), str)
+                or not isinstance(dados.get('achados'), list) or not dados['achados']
+                or not all(isinstance(a, dict) for a in dados['achados'])):
+            raise ValueError('Estrutura inválida.')
+        corpo = {k: dados[k] for k in ('versao', 'alvo', 'achados')}
+        # Valida também valores não finitos obtidos por expoentes JSON enormes.
+        _json(corpo).encode('utf-8')
+        if dados['versao'] == 2:
+            digest = dados.get('sha256')
+            if (not isinstance(digest, str) or len(digest) != 64 or not digest.isascii()
+                    or not hmac.compare_digest(digest, _digest(corpo, sessao, quando))):
+                raise ValueError('SHA-256 divergente ou ausente.')
+            integridade = 'sha256_conferido'
+        else:
+            if 'sha256' in dados:
+                raise ValueError('Versão incompatível com o hash.')
+            integridade = 'legado_sem_hash'
+    except (ValueError, TypeError, RecursionError, UnicodeError) as e:
+        raise ValueError('Checkpoint inválido ou corrompido; conteúdo não recuperado.') from e
+    # Mantém a versão do formato de exportação, independentemente da versão em disco.
+    return {'versao': 1, 'alvo': corpo['alvo'], 'achados': corpo['achados'],
+            'quando': quando, 'parcial': True, 'integridade': integridade}
+
+
 def gravar(bd, sessao, parcial, quando):
     achados = [{k: a[k] for k in CAMPOS if k in a} for a in parcial['achados']]
     if not achados:
         return False
-    conteudo = json.dumps({'versao': 1, 'alvo': parcial['alvo'], 'achados': achados},
-                          ensure_ascii=False, allow_nan=False)
+    corpo = {'versao': 2, 'alvo': parcial['alvo'], 'achados': achados}
+    conteudo = _json(dict(corpo, sha256=_digest(corpo, sessao, quando)))
     if len(conteudo.encode('utf-8')) > TETO:
         raise ValueError('Checkpoint acima do limite de 8 MiB.')
     bd.x("INSERT INTO checkpoints_pesquisa(sessao,quando,conteudo) "
@@ -34,10 +78,7 @@ def recuperar(bd, sessao, instancia):
               "(s.estado='falha' OR (s.estado='iniciada' AND s.instancia<>?))", (sessao, instancia))
     if not r:
         raise ValueError('Checkpoint indisponível para esta sessão.')
-    dados = json.loads(r['conteudo'])
-    if dados.get('versao') != 1 or not isinstance(dados.get('achados'), list):
-        raise ValueError('Formato de checkpoint inválido.')
-    return {'quando': r['quando'], 'parcial': True, **dados}
+    return _decodificar(r['conteudo'], sessao, r['quando'])
 
 
 class Gravador:
