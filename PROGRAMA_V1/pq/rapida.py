@@ -9,10 +9,13 @@ def executar(bd, ident, instancia, alvo, agora, buscar, guardar, aula=False):
     avisos = []
     gravador = CP.Gravador(bd, ident, agora)
 
-    def andamento(parcial):
+    def andamento(parcial, forcar=False):
         if not aula:
             try:
-                gravador.tentar(parcial)
+                if forcar:
+                    gravador.finalizar(parcial, avisos)
+                else:
+                    gravador.tentar(parcial)
             except Exception:
                 CP.avisar_falha(avisos)
 

@@ -170,9 +170,10 @@ def extrair(corpo, base, content_type=''):
 class Motor4(mp.Motor):
     """config extra: 'catalogo' (dict nome->fonte, já com aprendidas), 'dominios_bons' (dict host->nota 0..1), 'chaves' (nome->chave de API)."""
 
-    def __init__(self, buscador, config=None, andamento=None):
+    def __init__(self, buscador, config=None, andamento=None, ao_falhar=None):
         super().__init__(buscador, config)
         self.andamento = andamento or (lambda ev: None)
+        self.ao_falhar = ao_falhar
         self.parar = False
 
     def _ev(self, **k):
@@ -194,7 +195,7 @@ class Motor4(mp.Motor):
         return todas
 
     def pesquisar(self, alvo, quero=('texto',), obrigatorios=(), excluidos=(), sementes_extras=()):
-        return executar(self, alvo, lambda: self._pesquisar(alvo, quero, obrigatorios, excluidos, sementes_extras))
+        return executar(self, alvo, lambda: self._pesquisar(alvo, quero, obrigatorios, excluidos, sementes_extras), self.ao_falhar)
 
     _DECOR = re.compile(r'(^|[/_.\-])(logo|logos|favicon|sprite|icon|icons|avatar|badge|og[-_]?image|opengraph|social[-_]?card|placeholder)([/_.\-]|$)'
                         r'|[-_]og\.(png|jpe?g|webp)|githubassets\.com|/static/(browse|images)/|gravatar\.com|/assets/(img|images)/(logo|brand)', re.I)

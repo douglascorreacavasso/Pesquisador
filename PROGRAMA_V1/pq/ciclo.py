@@ -1,4 +1,5 @@
 """Ciclo da pesquisa: cancelamento cooperativo e resumo consistente dos achados."""
+import logging
 import time
 
 
@@ -21,7 +22,7 @@ def resumir(achados, rel, segundos):
         rel['achados_por_tipo'][tipo] = rel['achados_por_tipo'].get(tipo, 0) + 1
 
 
-def executar(motor, alvo, acao):
+def executar(motor, alvo, acao, ao_falhar=None):
     inicio = time.monotonic()
     motor._parcial = {'alvo': alvo, 'decisao': 'parado', 'achados': [], 'relatorio': {}}
     try:
@@ -38,6 +39,14 @@ def executar(motor, alvo, acao):
         except Exception as e:
             rel['camada_indisponivel'] = type(e).__name__
         return r
+    except Exception:
+        # O snapshot é disponibilizado antes de liberar a memória do motor.
+        if ao_falhar is not None:
+            try:
+                ao_falhar(motor._parcial)
+            except Exception:
+                logging.getLogger(__name__).warning('Falha na tentativa de preservar o resultado parcial.')
+        raise
     finally:
         # O resultado devolvido continua intacto; a próxima chamada não herda a sessão.
         motor._parcial = None

@@ -363,7 +363,8 @@ class Pesquisador(Programa):
                     r = tor.iniciar()
                     b.tor_emb = tor if r.get('ok') else None
                     andamento({'fase': 'aviso', 'texto': 'Tor embutido: ' + ('pronto' if r.get('ok') else 'não abriu: ' + str(r.get('erro', '')))})
-                m = M4.Motor4(b, conf, andamento)
+                m = M4.Motor4(b, conf, andamento,
+                              ao_falhar=lambda parcial: gravador.finalizar(parcial, t['avisos']))
                 t['motor'] = m
                 if t['parar']:
                     m.parar = True
@@ -720,7 +721,8 @@ class Pesquisador(Programa):
             if aula:
                 return AU.pesquisar(alvo, lambda e: None, lambda: False)
             motor = M4.Motor4(self.buscador(c), conf,
-                              lambda ev: andamento(getattr(motor, '_parcial', None)))
+                              lambda ev: andamento(getattr(motor, '_parcial', None)),
+                              ao_falhar=lambda parcial: andamento(parcial, forcar=True))
             return motor.pesquisar(alvo, quero=tuple(quero))
 
         def guardar(res, avisos, sessao):
