@@ -109,13 +109,20 @@ $('#p-pendentes').onclick = () => tentar(async () => {
   const aula = emAula(), lista = await api('sessoes_pendentes', { aula });
   if (aula !== emAula()) return;
   modal('<h2>Sessões sem conclusão</h2><p>Até 50 registros recentes de falhas ou pesquisas sem confirmação de salvamento. Outra instância pode ainda estar ativa. Quando disponível, exporte o último checkpoint parcial em JSON ou importe uma cópia para o histórico. Importar não retoma a pesquisa nem atualiza o aprendizado. O arquivo pode conter URLs e informações privadas; mantenha-o local.</p>' +
-    (lista.length ? '<ul class="texto-longo">' + lista.map((x,i) => '<li><b>'+esc(x.alvo)+'</b><br>'+esc(x.iniciada)+' · '+(x.estado === 'falha' ? 'Falha registrada' : 'Sem confirmação de salvamento')+'<br><button class="bt" data-cp="'+i+'">Exportar checkpoint JSON</button> <button class="bt" data-importar-cp="'+i+'">Importar parcial no histórico</button></li>').join('')+'</ul>' : '<p>Nenhuma sessão sem conclusão registrada neste modo.</p>'));
+    (lista.length ? '<ul class="texto-longo">' + lista.map((x,i) => {
+      const checkpoint = x.tem_checkpoint ? 'Checkpoint registrado em '+esc(x.checkpoint_quando) : 'Sem checkpoint registrado';
+      const exportar = x.tem_checkpoint ? '<button class="bt" data-cp="'+i+'">Exportar checkpoint JSON</button> ' : '';
+      const importar = x.importacao === 'importado' ? '<button class="bt" data-importar-cp="'+i+'">Abrir parcial no histórico</button>' :
+        x.importacao === 'excluido' ? 'Registro importado anteriormente excluído' :
+        x.tem_checkpoint ? '<button class="bt" data-importar-cp="'+i+'">Importar parcial no histórico</button>' : '';
+      return '<li><b>'+esc(x.alvo)+'</b><br>'+esc(x.iniciada)+' · '+(x.estado === 'falha' ? 'Falha registrada' : 'Sem confirmação de salvamento')+'<br>'+checkpoint+'<br>'+exportar+importar+'</li>';
+    }).join('')+'</ul>' : '<p>Nenhuma sessão sem conclusão registrada neste modo.</p>'));
   $('#modal-corpo [data-importar-cp]').forEach(b => b.onclick = () => tentar(async () => {
     if (aula !== emAula()) throw new Error('Modo alterado. Reabra as sessões.');
-    if (!confirm('Importar uma cópia parcial no histórico? A pesquisa original e o checkpoint serão preservados.')) return;
+    const x = lista[Number(b.dataset.importarCp)];
+    if (x.importacao !== 'importado' && !confirm('Importar uma cópia parcial no histórico? A pesquisa original e o checkpoint serão preservados.')) return;
     b.disabled = true;
     try {
-      const x = lista[Number(b.dataset.importarCp)];
       const r = await api('checkpoint_importar', {id: x.id, aula});
       if (aula !== emAula()) return;
       $('#modal').hidden = true;

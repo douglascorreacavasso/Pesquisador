@@ -436,7 +436,7 @@ class Pesquisador(Programa):
         return CP.recuperar(self._bd(d), d.get('id'), self.instancia_pesquisa)
 
     def a_sessoes_pendentes(self, d):
-        return SS.pendentes(self._bd(d), self.instancia_pesquisa)
+        return SS.pendentes_detalhadas(self._bd(d), self.instancia_pesquisa)
 
     def a_tarefas_ativas(self, d):
         return self.tarefas.ativas(d.get('aula'))
