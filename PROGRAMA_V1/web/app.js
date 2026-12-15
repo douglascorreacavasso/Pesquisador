@@ -248,9 +248,10 @@ $('#r-escolher').onchange = () => { E.pesquisa = +$('#r-escolher').value; tentar
 $('#r-comparar').onclick = () => tentar(async () => {
   const atual = Number(E.pesquisa);
   if (!Number.isInteger(atual) || atual < 1) { aviso('Abra uma pesquisa primeiro.', 'erro'); return; }
-  const rec = (await api('recentes')).filter(r => r.id < atual);
-  if (!rec.length) { aviso('Não há pesquisa anterior entre as 20 recentes.', 'erro'); return; }
   const aula = emAula();
+  const rec = (await api('recentes', { aula })).filter(r => r.id < atual);
+  if (emAula() !== aula || Number(E.pesquisa) !== atual) return;
+  if (!rec.length) { aviso('Não há pesquisa anterior entre as 20 recentes.', 'erro'); return; }
   modal('<h2>Comparar pesquisas</h2><p>Escolha uma pesquisa anterior entre as recentes. Compare preferencialmente pesquisas com o mesmo alvo e configurações.</p><label class="campo">Pesquisa anterior<select id="hist-anterior">'+rec.map(r=>'<option value="'+Number(r.id)+'">'+esc(r.alvo)+' · '+esc(r.quando)+'</option>').join('')+'</select></label><button class="bt forte" id="hist-executar">Comparar</button><div id="hist-saida" role="status"></div>');
   $('#hist-executar').onclick = () => tentar(async () => {
     const saida = $('#hist-saida'), b = $('#hist-executar');
@@ -259,16 +260,22 @@ $('#r-comparar').onclick = () => tentar(async () => {
       if (emAula() !== aula) throw new Error('Modo alterado. Reabra a comparação.');
       saida.textContent = 'Comparando registros salvos…';
       const r = await api('comparar_historico', {anterior: Number($('#hist-anterior').value), atual, aula});
+      if (emAula() !== aula || $('#hist-saida') !== saida || $('#modal').hidden) return;
       const c = r.contagens, nomes = {apareceu:'Apareceu', nao_reencontrado:'Não reencontrado', presente:'Presente nos dois'};
       const corpos = {hashes_iguais:'Hashes iguais nos destinos comparáveis', hashes_diferentes:'Hashes diferentes nos destinos comparáveis', nao_comparavel:'Corpo não comparável'};
       const escopo = r.escopo, cobertura = r.cobertura_corpo;
       const campos = {alvo:'alvo', quero:'tipos de achado', fontes:'fontes selecionadas'};
-      const alerta = '<p class="fraco">'+esc(escopo.aviso)+'</p>'+
+      const rotulosDiag = {colecao_achados_invalida:'lista de achados inválida', achados_invalidos:'achados inválidos ignorados', extras_invalidos:'metadados extras inválidos', colecoes_leituras_invalidas:'listas de leituras inválidas', leituras_invalidas:'leituras não estruturadas', campos_nao_registrados:'campos de título/trecho não registrados'};
+      const diagnostico = Object.entries(r.diagnostico || {}).map(([lado, d]) => {
+        const partes = Object.entries(d).filter(([,n])=>n>0).map(([k,n])=>esc(rotulosDiag[k] || k)+': '+Number(n));
+        return partes.length ? '<p><b>'+esc(lado==='anterior'?'Pesquisa anterior':'Pesquisa atual')+':</b> '+partes.join(' · ')+'</p>' : '';
+      }).join('');
+      const alerta = '<p class="fraco">'+esc(escopo.aviso)+'</p>'+diagnostico+
         (escopo.diferencas.length?'<p><b>Escopo diferente:</b> '+esc(escopo.diferencas.map(k=>campos[k]).join(', '))+'</p>':'')+
         (escopo.desconhecidos.length?'<p><b>Escopo não registrado:</b> '+esc(escopo.desconhecidos.map(k=>campos[k]).join(', '))+'</p>':'')+
         '<p>Entre grupos presentes nas duas pesquisas: '+cobertura.hashes_iguais+' com hashes iguais nos destinos comparáveis · '+cobertura.hashes_diferentes+' com hashes diferentes · '+cobertura.nao_comparavel+' sem corpo comparável.</p>';
       const detalhes = x => x.destinos.length ? '<details><summary>Destinos e hashes ('+x.destinos.length+')</summary><ul>'+x.destinos.map(d=>'<li>'+esc(d.url_final)+' · '+esc(corpos[d.estado])+'<br>Antes: '+esc(d.hashes_antes.join(' · ')||'indisponível')+'<br>Agora: '+esc(d.hashes_agora.join(' · ')||'indisponível')+'</li>').join('')+'</ul></details>' : '';
-      saida.innerHTML = '<p><b>'+esc(r.anterior.alvo)+'</b> ('+esc(r.anterior.quando)+') → <b>'+esc(r.atual.alvo)+'</b> ('+esc(r.atual.quando)+')</p><p>'+esc(r.aviso)+'</p>'+alerta+'<p>'+c.apareceu+' apareceu(ram) · '+c.nao_reencontrado+' não reencontrado(s) · '+c.presente+' presente(s)</p><p class="fraco">Mostrando até 200 de '+r.itens.length+' grupos por endereço e tipo; a contagem acima inclui todos.</p><ol class="texto-longo">'+r.itens.slice(0,200).map(x=>'<li><b>'+esc(nomes[x.estado])+'</b> · '+esc(x.tipo)+' · '+esc(x.url)+'<br>'+esc(x.titulos_agora.join(' · ')||x.titulos_antes.join(' · '))+'<br>'+esc(corpos[x.corpo])+(x.metadados_diferentes?' · título ou trecho diferente':'')+detalhes(x)+'</li>').join('')+'</ol>';
+      saida.innerHTML = '<p><b>'+esc(r.anterior.alvo)+'</b> ('+esc(r.anterior.quando)+') → <b>'+esc(r.atual.alvo)+'</b> ('+esc(r.atual.quando)+')</p><p>'+esc(r.aviso)+'</p>'+alerta+'<p>'+c.apareceu+' apareceu(ram) · '+c.nao_reencontrado+' não reencontrado(s) · '+c.presente+' presente(s)</p><p class="fraco">Mostrando até 200 de '+r.itens.length+' grupos por endereço e tipo; a contagem acima inclui todos.</p><ol class="texto-longo">'+r.itens.slice(0,200).map(x=>'<li><b>'+esc(nomes[x.estado])+'</b> · '+esc(x.tipo)+' · '+esc(x.url)+'<br>'+esc(x.titulos_agora.join(' · ')||x.titulos_antes.join(' · '))+'<br>'+esc(corpos[x.corpo])+(x.metadados_diferentes===true?' · título ou trecho registrado diferente':x.estado==='presente'&&x.metadados_diferentes===null?' · título ou trecho não comparável':'')+detalhes(x)+'</li>').join('')+'</ol>';
     } catch(e) { saida.textContent = e.message; }
     finally { b.disabled = false; }
   });

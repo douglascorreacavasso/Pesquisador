@@ -4,25 +4,61 @@ import re
 
 def _indexar(pesquisa):
     grupos = {}
-    for a in pesquisa.get('achados') or []:
+    diagnostico = dict(colecao_achados_invalida=0, achados_invalidos=0,
+                       extras_invalidos=0, colecoes_leituras_invalidas=0,
+                       leituras_invalidas=0, campos_nao_registrados=0)
+    registros = pesquisa.get('achados')
+    if registros is None:
+        registros = []
+    elif not isinstance(registros, list):
+        diagnostico['colecao_achados_invalida'] += 1
+        registros = []
+    for a in registros:
         if not isinstance(a, dict):
+            diagnostico['achados_invalidos'] += 1
             continue
         url, tipo = a.get('url'), a.get('tipo')
-        if not isinstance(url, str) or not url or not isinstance(tipo, str):
+        if not isinstance(url, str) or not url or not isinstance(tipo, str) or not tipo:
+            diagnostico['achados_invalidos'] += 1
             continue
-        g = grupos.setdefault((tipo, url), {'titulos': set(), 'trechos': set(), 'hashes': set()})
-        g['titulos'].add(str(a.get('titulo') or ''))
-        g['trechos'].add(str(a.get('trecho') or ''))
+        g = grupos.setdefault((tipo, url), {'titulos': set(), 'trechos': set(), 'hashes': set(), 'desconhecidos': set()})
+        for campo, chave in (('titulo', 'titulos'), ('trecho', 'trechos')):
+            valor = a.get(campo)
+            if isinstance(valor, str):
+                g[chave].add(valor)
+            else:
+                g['desconhecidos'].add(chave)
+                diagnostico['campos_nao_registrados'] += 1
         ex = a.get('extra')
-        if not isinstance(ex, dict):
+        if ex is None:
             continue
-        for r in ex.get('leituras') or []:
-            if not isinstance(r, dict) or r.get('url') != url or r.get('truncado') is not False or r.get('decisao') != 'lido':
+        if not isinstance(ex, dict):
+            diagnostico['extras_invalidos'] += 1
+            continue
+        leituras = ex.get('leituras')
+        if leituras is None:
+            continue
+        if not isinstance(leituras, list):
+            diagnostico['colecoes_leituras_invalidas'] += 1
+            continue
+        for r in leituras:
+            if not isinstance(r, dict):
+                diagnostico['leituras_invalidas'] += 1
+                continue
+            if r.get('url') != url or r.get('truncado') is not False or r.get('decisao') != 'lido':
                 continue
             final, digest = r.get('url_final'), r.get('sha256')
             if isinstance(final, str) and final and isinstance(digest, str) and re.fullmatch('[0-9a-fA-F]{64}', digest):
                 g['hashes'].add((final, digest.lower()))
-    return grupos
+    return grupos, diagnostico
+
+
+def _metadados(x, y):
+    desconhecidos = x['desconhecidos'] | y['desconhecidos']
+    comparaveis = {'titulos', 'trechos'} - desconhecidos
+    if any(x[k] != y[k] for k in comparaveis):
+        return True
+    return None if desconhecidos else False
 
 
 def _escopo(anterior, atual):
@@ -59,7 +95,8 @@ def _destinos(x, y):
 
 
 def comparar(anterior, atual):
-    a, b = _indexar(anterior), _indexar(atual)
+    a, diag_a = _indexar(anterior)
+    b, diag_b = _indexar(atual)
     itens = []
     cont = dict(apareceu=0, nao_reencontrado=0, presente=0)
     cobertura = dict(hashes_iguais=0, hashes_diferentes=0, nao_comparavel=0)
@@ -72,7 +109,7 @@ def comparar(anterior, atual):
                  'titulos_agora': sorted(y['titulos']) if y else [],
                  'metadados_diferentes': None, 'corpo': 'nao_comparavel', 'destinos': []}
         if x is not None and y is not None:
-            linha['metadados_diferentes'] = any(x[k] != y[k] for k in ('titulos', 'trechos'))
+            linha['metadados_diferentes'] = _metadados(x, y)
             linha['destinos'] = _destinos(x, y)
             estados = {d['estado'] for d in linha['destinos']}
             if 'hashes_diferentes' in estados:
@@ -82,4 +119,5 @@ def comparar(anterior, atual):
             cobertura[linha['corpo']] += 1
         itens.append(linha)
     return {'contagens': cont, 'itens': itens, 'cobertura_corpo': cobertura, 'escopo': _escopo(anterior, atual),
+            'diagnostico': {'anterior': diag_a, 'atual': diag_b},
             'aviso': 'Comparação por tipo e endereço exato. Ausência não prova remoção; hash diferente não prova contradição factual.'}
