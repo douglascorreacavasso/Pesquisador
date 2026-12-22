@@ -27,6 +27,9 @@ CREATE TABLE IF NOT EXISTS downloads(id INTEGER PRIMARY KEY AUTOINCREMENT, achad
     tipo_declarado TEXT, tipo_real TEXT, extensao TEXT, estado TEXT, risco TEXT, analise TEXT DEFAULT '{}', quando TEXT, origem TEXT,
     licenca TEXT, segundos REAL, liberado_em TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS cfg(k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS triagem_feedback(pesquisa_id INTEGER NOT NULL, achado_id INTEGER NOT NULL,
+    topico TEXT NOT NULL,grau INTEGER NOT NULL CHECK(grau BETWEEN 0 AND 2),sinais TEXT NOT NULL,
+    PRIMARY KEY(pesquisa_id,achado_id));
 """
 JSONS = {'fontes', 'relatorio', 'extra', 'analise', 'def', 'quero'}
 

@@ -473,6 +473,26 @@ class Pesquisador(Programa):
         p['cobertura_documental'] = totais
         return p
 
+    def a_triagem_experimental(self, d):
+        from pq.triagem import Triagem
+        if os.environ.get('PQ_TRIAGEM_EXPERIMENTAL') != '1':
+            raise ValueError('Triagem experimental desabilitada.')
+        return Triagem(self._bd(d)).listar(d.get('id'))
+
+    def a_triagem_feedback(self, d):
+        from pq.triagem import Triagem
+        if os.environ.get('PQ_TRIAGEM_EXPERIMENTAL') != '1':
+            raise ValueError('Triagem experimental desabilitada.')
+        r = Triagem(self._bd(d)).feedback(d.get('id'), d.get('achado'), d.get('grau'), d.get('confirmado'))
+        if r['novo'] and not d.get('aula'):
+            # O episódio não inclui título, URL, termos da pesquisa ou identidade humana.
+            # O evento fica comprometido no SQLite mesmo se o GEP externo faltar.
+            self.aprender('triagem documental: avaliação confirmada',
+                          [('triagem_documental_v1', 'avaliação humana de pertinência', 'pesquisa'),
+                           ('triagem_grau_' + str(d['grau']), 'grau anotado', 'fontes')],
+                          [(0, 1, 'feedback_confirmado')])
+        return r
+
     def a_comparar_historico(self, d):
         from pq.historico import comparar
         a, b = d.get('anterior'), d.get('atual')
@@ -489,6 +509,7 @@ class Pesquisador(Programa):
     def a_pesquisa_apagar(self, d):
         bd = self._bd(d)
         with bd.transacao():
+            bd.x('DELETE FROM triagem_feedback WHERE pesquisa_id=?', (d['id'],))
             bd.x('DELETE FROM achados WHERE pesquisa_id=?', (d['id'],))
             bd.x('DELETE FROM pesquisas WHERE id=?', (d['id'],))
         return {'ok': True}
@@ -754,7 +775,7 @@ class Pesquisador(Programa):
     def a_aula_zerar(self, d):
         with self.vagas_pesquisa.ocupar(True):
             with self.ba.trava:
-                self.ba.con.executescript('DELETE FROM pesquisas; DELETE FROM achados; DELETE FROM downloads; DELETE FROM fontes_aprendidas; DELETE FROM fontes_sugeridas; '
+                self.ba.con.executescript('DELETE FROM triagem_feedback; DELETE FROM pesquisas; DELETE FROM achados; DELETE FROM downloads; DELETE FROM fontes_aprendidas; DELETE FROM fontes_sugeridas; '
                                           'DELETE FROM dominios; DELETE FROM uso_fontes; DELETE FROM cfg; DELETE FROM importacoes_checkpoint; DELETE FROM checkpoints_pesquisa; DELETE FROM sessoes_pesquisa;')
                 self.ba.con.commit()
             self._semear_aula()

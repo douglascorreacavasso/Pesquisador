@@ -1,0 +1,572 @@
+{
+  "natureza": "fixture sintética escrita para o teste; não há acesso externo ou juízes independentes",
+  "n_topicos_treino": 8,
+  "n_topicos_reserva": 6,
+  "n_rotulos_treino": 64,
+  "n_documentos_reserva": 48,
+  "metricas": {
+    "ordem_nativa_salva": {
+      "ndcg_at_3": 0.35614590944721697,
+      "recall_fonte_forte_at_3": 0.4166666666666667,
+      "primeira_forte": 0.5611111111111111
+    },
+    "relevancia_nativa": {
+      "ndcg_at_3": 0.290288531797431,
+      "recall_fonte_forte_at_3": 0.3333333333333333,
+      "primeira_forte": 0.4444444444444444
+    },
+    "bm25": {
+      "ndcg_at_3": 0.0,
+      "recall_fonte_forte_at_3": 0.0,
+      "primeira_forte": 0.18888888888888888
+    },
+    "bm25_cobertura_fixa": {
+      "ndcg_at_3": 0.0,
+      "recall_fonte_forte_at_3": 0.0,
+      "primeira_forte": 0.25
+    },
+    "feedback_aprendido": {
+      "ndcg_at_3": 0.6291344046077069,
+      "recall_fonte_forte_at_3": 1.0,
+      "primeira_forte": 0.5
+    }
+  },
+  "casos": [
+    {
+      "alvo": "cerâmica umidade secagem",
+      "contagens_modelo": {
+        "topicos": 8,
+        "pares": 160
+      },
+      "pesos": [
+        0.017014,
+        0.414254,
+        0.0,
+        0.0,
+        0.07511,
+        0.913501
+      ],
+      "metodos": {
+        "ordem_nativa_salva": {
+          "ndcg_at_3": 0.0,
+          "recall_fonte_forte_at_3": 0.0,
+          "primeira_forte": 0.2
+        },
+        "relevancia_nativa": {
+          "ndcg_at_3": 0.0,
+          "recall_fonte_forte_at_3": 0.0,
+          "primeira_forte": 0.25
+        },
+        "bm25": {
+          "ndcg_at_3": 0.0,
+          "recall_fonte_forte_at_3": 0.0,
+          "primeira_forte": 0.16666666666666666
+        },
+        "bm25_cobertura_fixa": {
+          "ndcg_at_3": 0.0,
+          "recall_fonte_forte_at_3": 0.0,
+          "primeira_forte": 0.25
+        },
+        "feedback_aprendido": {
+          "ndcg_at_3": 0.6291344046077069,
+          "recall_fonte_forte_at_3": 1.0,
+          "primeira_forte": 0.5
+        }
+      }
+    },
+    {
+      "alvo": "madeira curva vapor molde",
+      "contagens_modelo": {
+        "topicos": 8,
+        "pares": 160
+      },
+      "pesos": [
+        0.017014,
+        0.414254,
+        0.0,
+        0.0,
+        0.07511,
+        0.913501
+      ],
+      "metodos": {
+        "ordem_nativa_salva": {
+          "ndcg_at_3": 0.2781491965442198,
+          "recall_fonte_forte_at_3": 0.5,
+          "primeira_forte": 0.3333333333333333
+        },
+        "relevancia_nativa": {
+          "ndcg_at_3": 0.2781491965442198,
+          "recall_fonte_forte_at_3": 0.5,
+          "primeira_forte": 0.3333333333333333
+        },
+        "bm25": {
+          "ndcg_at_3": 0.0,
+          "recall_fonte_forte_at_3": 0.0,
+          "primeira_forte": 0.2
+        },
+        "bm25_cobertura_fixa": {
+          "ndcg_at_3": 0.0,
+          "recall_fonte_forte_at_3": 0.0,
+          "primeira_forte": 0.25
+        },
+        "feedback_aprendido": {
+          "ndcg_at_3": 0.6291344046077069,
+          "recall_fonte_forte_at_3": 1.0,
+          "primeira_forte": 0.5
+        }
+      }
+    },
+    {
+      "alvo": "peças encaixe impressora tolerância",
+      "contagens_modelo": {
+        "topicos": 8,
+        "pares": 160
+      },
+      "pesos": [
+        0.017014,
+        0.414254,
+        0.0,
+        0.0,
+        0.07511,
+        0.913501
+      ],
+      "metodos": {
+        "ordem_nativa_salva": {
+          "ndcg_at_3": 0.5562983930884396,
+          "recall_fonte_forte_at_3": 0.5,
+          "primeira_forte": 1.0
+        },
+        "relevancia_nativa": {
+          "ndcg_at_3": 0.5562983930884396,
+          "recall_fonte_forte_at_3": 0.5,
+          "primeira_forte": 1.0
+        },
+        "bm25": {
+          "ndcg_at_3": 0.0,
+          "recall_fonte_forte_at_3": 0.0,
+          "primeira_forte": 0.2
+        },
+        "bm25_cobertura_fixa": {
+          "ndcg_at_3": 0.0,
+          "recall_fonte_forte_at_3": 0.0,
+          "primeira_forte": 0.25
+        },
+        "feedback_aprendido": {
+          "ndcg_at_3": 0.6291344046077069,
+          "recall_fonte_forte_at_3": 1.0,
+          "primeira_forte": 0.5
+        }
+      }
+    },
+    {
+      "alvo": "cartão abertura colagem pop-up",
+      "contagens_modelo": {
+        "topicos": 8,
+        "pares": 160
+      },
+      "pesos": [
+        0.017014,
+        0.414254,
+        0.0,
+        0.0,
+        0.07511,
+        0.913501
+      ],
+      "metodos": {
+        "ordem_nativa_salva": {
+          "ndcg_at_3": 0.35098520806348704,
+          "recall_fonte_forte_at_3": 0.5,
+          "primeira_forte": 0.5
+        },
+        "relevancia_nativa": {
+          "ndcg_at_3": 0.4437016069115603,
+          "recall_fonte_forte_at_3": 0.5,
+          "primeira_forte": 0.5
+        },
+        "bm25": {
+          "ndcg_at_3": 0.0,
+          "recall_fonte_forte_at_3": 0.0,
+          "primeira_forte": 0.16666666666666666
+        },
+        "bm25_cobertura_fixa": {
+          "ndcg_at_3": 0.0,
+          "recall_fonte_forte_at_3": 0.0,
+          "primeira_forte": 0.25
+        },
+        "feedback_aprendido": {
+          "ndcg_at_3": 0.6291344046077069,
+          "recall_fonte_forte_at_3": 1.0,
+          "primeira_forte": 0.5
+        }
+      }
+    },
+    {
+      "alvo": "horta substrato retenção água",
+      "contagens_modelo": {
+        "topicos": 8,
+        "pares": 160
+      },
+      "pesos": [
+        0.017014,
+        0.414254,
+        0.0,
+        0.0,
+        0.07511,
+        0.913501
+      ],
+      "metodos": {
+        "ordem_nativa_salva": {
+          "ndcg_at_3": 0.3951442658987156,
+          "recall_fonte_forte_at_3": 0.5,
+          "primeira_forte": 0.3333333333333333
+        },
+        "relevancia_nativa": {
+          "ndcg_at_3": 0.18543279769614657,
+          "recall_fonte_forte_at_3": 0.0,
+          "primeira_forte": 0.25
+        },
+        "bm25": {
+          "ndcg_at_3": 0.0,
+          "recall_fonte_forte_at_3": 0.0,
+          "primeira_forte": 0.2
+        },
+        "bm25_cobertura_fixa": {
+          "ndcg_at_3": 0.0,
+          "recall_fonte_forte_at_3": 0.0,
+          "primeira_forte": 0.25
+        },
+        "feedback_aprendido": {
+          "ndcg_at_3": 0.6291344046077069,
+          "recall_fonte_forte_at_3": 1.0,
+          "primeira_forte": 0.5
+        }
+      }
+    },
+    {
+      "alvo": "espelho curvatura imagem foco",
+      "contagens_modelo": {
+        "topicos": 8,
+        "pares": 160
+      },
+      "pesos": [
+        0.017014,
+        0.414254,
+        0.0,
+        0.0,
+        0.07511,
+        0.913501
+      ],
+      "metodos": {
+        "ordem_nativa_salva": {
+          "ndcg_at_3": 0.5562983930884396,
+          "recall_fonte_forte_at_3": 0.5,
+          "primeira_forte": 1.0
+        },
+        "relevancia_nativa": {
+          "ndcg_at_3": 0.2781491965442198,
+          "recall_fonte_forte_at_3": 0.5,
+          "primeira_forte": 0.3333333333333333
+        },
+        "bm25": {
+          "ndcg_at_3": 0.0,
+          "recall_fonte_forte_at_3": 0.0,
+          "primeira_forte": 0.2
+        },
+        "bm25_cobertura_fixa": {
+          "ndcg_at_3": 0.0,
+          "recall_fonte_forte_at_3": 0.0,
+          "primeira_forte": 0.25
+        },
+        "feedback_aprendido": {
+          "ndcg_at_3": 0.6291344046077069,
+          "recall_fonte_forte_at_3": 1.0,
+          "primeira_forte": 0.5
+        }
+      }
+    }
+  ],
+  "estresse_sem_repeticao_no_mesmo_topico": {
+    "metricas": {
+      "ordem_nativa_salva": {
+        "ndcg_at_3": 0.41133004623633046,
+        "recall_fonte_forte_at_3": 0.3333333333333333,
+        "primeira_forte": 0.4861111111111111
+      },
+      "relevancia_nativa": {
+        "ndcg_at_3": 0.542311754339633,
+        "recall_fonte_forte_at_3": 0.4166666666666667,
+        "primeira_forte": 0.7083333333333334
+      },
+      "bm25": {
+        "ndcg_at_3": 0.306474312135046,
+        "recall_fonte_forte_at_3": 0.3333333333333333,
+        "primeira_forte": 0.3194444444444444
+      },
+      "bm25_cobertura_fixa": {
+        "ndcg_at_3": 0.41610953851700355,
+        "recall_fonte_forte_at_3": 0.5,
+        "primeira_forte": 0.4722222222222222
+      },
+      "feedback_aprendido": {
+        "ndcg_at_3": 0.38520407223431247,
+        "recall_fonte_forte_at_3": 0.5833333333333334,
+        "primeira_forte": 0.4722222222222222
+      }
+    },
+    "casos": [
+      {
+        "alvo": "cerâmica umidade secagem",
+        "contagens_modelo": {
+          "topicos": 8,
+          "pares": 160
+        },
+        "pesos": [
+          0.017014,
+          0.414254,
+          0.0,
+          0.0,
+          0.07511,
+          0.913501
+        ],
+        "metodos": {
+          "ordem_nativa_salva": {
+            "ndcg_at_3": 0.5562983930884396,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 1.0
+          },
+          "relevancia_nativa": {
+            "ndcg_at_3": 0.5562983930884396,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 1.0
+          },
+          "bm25": {
+            "ndcg_at_3": 0.0,
+            "recall_fonte_forte_at_3": 0.0,
+            "primeira_forte": 0.16666666666666666
+          },
+          "bm25_cobertura_fixa": {
+            "ndcg_at_3": 0.2781491965442198,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.3333333333333333
+          },
+          "feedback_aprendido": {
+            "ndcg_at_3": 0.2781491965442198,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.3333333333333333
+          }
+        }
+      },
+      {
+        "alvo": "madeira curva vapor molde",
+        "contagens_modelo": {
+          "topicos": 8,
+          "pares": 160
+        },
+        "pesos": [
+          0.017014,
+          0.414254,
+          0.0,
+          0.0,
+          0.07511,
+          0.913501
+        ],
+        "metodos": {
+          "ordem_nativa_salva": {
+            "ndcg_at_3": 0.5364180057596336,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.5
+          },
+          "relevancia_nativa": {
+            "ndcg_at_3": 0.649014791936513,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 1.0
+          },
+          "bm25": {
+            "ndcg_at_3": 0.4437016069115603,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.5
+          },
+          "bm25_cobertura_fixa": {
+            "ndcg_at_3": 0.4437016069115603,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.5
+          },
+          "feedback_aprendido": {
+            "ndcg_at_3": 0.6291344046077069,
+            "recall_fonte_forte_at_3": 1.0,
+            "primeira_forte": 0.5
+          }
+        }
+      },
+      {
+        "alvo": "peças encaixe impressora tolerância",
+        "contagens_modelo": {
+          "topicos": 8,
+          "pares": 160
+        },
+        "pesos": [
+          0.017014,
+          0.414254,
+          0.0,
+          0.0,
+          0.07511,
+          0.913501
+        ],
+        "metodos": {
+          "ordem_nativa_salva": {
+            "ndcg_at_3": 0.20971146820256897,
+            "recall_fonte_forte_at_3": 0.0,
+            "primeira_forte": 0.25
+          },
+          "relevancia_nativa": {
+            "ndcg_at_3": 0.5364180057596336,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.5
+          },
+          "bm25": {
+            "ndcg_at_3": 0.3951442658987156,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.3333333333333333
+          },
+          "bm25_cobertura_fixa": {
+            "ndcg_at_3": 0.4437016069115603,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.5
+          },
+          "feedback_aprendido": {
+            "ndcg_at_3": 0.35098520806348704,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.5
+          }
+        }
+      },
+      {
+        "alvo": "cartão abertura colagem pop-up",
+        "contagens_modelo": {
+          "topicos": 8,
+          "pares": 160
+        },
+        "pesos": [
+          0.017014,
+          0.414254,
+          0.0,
+          0.0,
+          0.07511,
+          0.913501
+        ],
+        "metodos": {
+          "ordem_nativa_salva": {
+            "ndcg_at_3": 0.18543279769614657,
+            "recall_fonte_forte_at_3": 0.0,
+            "primeira_forte": 0.16666666666666666
+          },
+          "relevancia_nativa": {
+            "ndcg_at_3": 0.30242786705064223,
+            "recall_fonte_forte_at_3": 0.0,
+            "primeira_forte": 0.25
+          },
+          "bm25": {
+            "ndcg_at_3": 0.20971146820256897,
+            "recall_fonte_forte_at_3": 0.0,
+            "primeira_forte": 0.25
+          },
+          "bm25_cobertura_fixa": {
+            "ndcg_at_3": 0.4437016069115603,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.5
+          },
+          "feedback_aprendido": {
+            "ndcg_at_3": 0.35098520806348704,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.5
+          }
+        }
+      },
+      {
+        "alvo": "horta substrato retenção água",
+        "contagens_modelo": {
+          "topicos": 8,
+          "pares": 160
+        },
+        "pesos": [
+          0.017014,
+          0.414254,
+          0.0,
+          0.0,
+          0.07511,
+          0.913501
+        ],
+        "metodos": {
+          "ordem_nativa_salva": {
+            "ndcg_at_3": 0.4437016069115603,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.5
+          },
+          "relevancia_nativa": {
+            "ndcg_at_3": 0.6732934624429354,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 1.0
+          },
+          "bm25": {
+            "ndcg_at_3": 0.3951442658987156,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.3333333333333333
+          },
+          "bm25_cobertura_fixa": {
+            "ndcg_at_3": 0.4437016069115603,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.5
+          },
+          "feedback_aprendido": {
+            "ndcg_at_3": 0.35098520806348704,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.5
+          }
+        }
+      },
+      {
+        "alvo": "espelho curvatura imagem foco",
+        "contagens_modelo": {
+          "topicos": 8,
+          "pares": 160
+        },
+        "pesos": [
+          0.017014,
+          0.414254,
+          0.0,
+          0.0,
+          0.07511,
+          0.913501
+        ],
+        "metodos": {
+          "ordem_nativa_salva": {
+            "ndcg_at_3": 0.5364180057596336,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.5
+          },
+          "relevancia_nativa": {
+            "ndcg_at_3": 0.5364180057596336,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.5
+          },
+          "bm25": {
+            "ndcg_at_3": 0.3951442658987156,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.3333333333333333
+          },
+          "bm25_cobertura_fixa": {
+            "ndcg_at_3": 0.4437016069115603,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.5
+          },
+          "feedback_aprendido": {
+            "ndcg_at_3": 0.35098520806348704,
+            "recall_fonte_forte_at_3": 0.5,
+            "primeira_forte": 0.5
+          }
+        }
+      }
+    ]
+  },
+  "limite": "Compara triagem do mesmo conjunto de achados, não recall da busca na internet nem veracidade."
+}

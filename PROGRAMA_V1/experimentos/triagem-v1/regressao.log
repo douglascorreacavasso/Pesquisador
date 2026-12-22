@@ -1,0 +1,51 @@
+test_cobertura_sem_lexico_nao_promove (testes.teste_triagem.TriagemTest.test_cobertura_sem_lexico_nao_promove) ... ok
+test_dispatch_real_sqlite_sem_nucleo_externo (testes.teste_triagem.TriagemTest.test_dispatch_real_sqlite_sem_nucleo_externo) ... ok
+test_feedback_integridade (testes.teste_triagem.TriagemTest.test_feedback_integridade) ... ok
+test_manter_guardas (testes.teste_triagem.TriagemTest.test_manter_guardas) ... ok
+test_1000_distribuicoes_sem_arestas_invalidas (testes.teste_aprendizado.Aprendizado.test_1000_distribuicoes_sem_arestas_invalidas) ... ok
+test_falha_auxiliar (testes.teste_aprendizado.Aprendizado.test_falha_auxiliar) ... ok
+test_falha_do_aviso (testes.teste_aprendizado.Aprendizado.test_falha_do_aviso) ... ok
+test_filtra_antes_do_limite (testes.teste_aprendizado.Aprendizado.test_filtra_antes_do_limite) ... ok
+test_sem_dominios (testes.teste_aprendizado.Aprendizado.test_sem_dominios) ... ok
+test_sucesso_sem_aviso (testes.teste_aprendizado.Aprendizado.test_sucesso_sem_aviso) ... ok
+test_doi (testes.teste_qualidade.Qualidade.test_doi) ... ok
+test_exclusao_inteira (testes.teste_qualidade.Qualidade.test_exclusao_inteira) ... ok
+test_frase_obrigatoria (testes.teste_qualidade.Qualidade.test_frase_obrigatoria) ... ok
+test_limites (testes.teste_qualidade.Qualidade.test_limites) ... ok
+test_urls (testes.teste_qualidade.Qualidade.test_urls) ... ok
+test_vazios_e_repeticao (testes.teste_qualidade.Qualidade.test_vazios_e_repeticao) ... ok
+test_alias_nao_e_leitura_direta (testes.teste_cobertura.Cobertura.test_alias_nao_e_leitura_direta) ... ok
+test_decisao_e_truncamento_inconsistentes (testes.teste_cobertura.Cobertura.test_decisao_e_truncamento_inconsistentes) ... ok
+test_destino_invalido (testes.teste_cobertura.Cobertura.test_destino_invalido) ... ok
+test_hash_ausente_ou_invalido (testes.teste_cobertura.Cobertura.test_hash_ausente_ou_invalido) ... ok
+test_integral_com_redirecionamento (testes.teste_cobertura.Cobertura.test_integral_com_redirecionamento) ... ok
+test_legado (testes.teste_cobertura.Cobertura.test_legado) ... ok
+test_mil_achados_sem_mutacao (testes.teste_cobertura.Cobertura.test_mil_achados_sem_mutacao) ... ok
+test_truncada_e_prioridade (testes.teste_cobertura.Cobertura.test_truncada_e_prioridade) ... ok
+test_1000_leituras (testes.teste_evidencias.Evidencias.test_1000_leituras) ... ok
+test_hash_ausente_ou_invalido (testes.teste_evidencias.Evidencias.test_hash_ausente_ou_invalido) ... ok
+test_hosts_finais_e_conteudo_repetido (testes.teste_evidencias.Evidencias.test_hosts_finais_e_conteudo_repetido) ... ok
+test_legado_e_registros_invalidos (testes.teste_evidencias.Evidencias.test_legado_e_registros_invalidos) ... ok
+test_preserva_leituras_distintas (testes.teste_evidencias.Evidencias.test_preserva_leituras_distintas) ... ok
+test_redirecionamento_e_origem (testes.teste_evidencias.Evidencias.test_redirecionamento_e_origem) ... ok
+test_repeticao_exata (testes.teste_evidencias.Evidencias.test_repeticao_exata) ... ok
+test_aula_sem_checkpoint (testes.teste_rapida.Rapida.test_aula_sem_checkpoint) ... ok
+test_conclusao (testes.teste_rapida.Rapida.test_conclusao) ... ok
+test_falha_checkpoint_nao_impede_historico (testes.teste_rapida.Rapida.test_falha_checkpoint_nao_impede_historico) ... ok
+test_falha_diario_impede_inicio (testes.teste_rapida.Rapida.test_falha_diario_impede_inicio) ... ok
+test_falha_motor_preserva_parcial (testes.teste_rapida.Rapida.test_falha_motor_preserva_parcial) ... ok
+test_falha_no_historico_preserva_mil_achados (testes.teste_rapida.Rapida.test_falha_no_historico_preserva_mil_achados) ... ok
+test_resultado_vazio (testes.teste_rapida.Rapida.test_resultado_vazio) ... ok
+test_hash_de_alias_nao_atribuido (testes.teste_historico.Historico.test_hash_de_alias_nao_atribuido) ... ok
+test_hashes_iguais_e_diferentes (testes.teste_historico.Historico.test_hashes_iguais_e_diferentes) ... ok
+test_metadados_e_duplicatas (testes.teste_historico.Historico.test_metadados_e_duplicatas) ... ok
+test_mil_enderecos (testes.teste_historico.Historico.test_mil_enderecos) ... ok
+test_presenca (testes.teste_historico.Historico.test_presenca) ... ok
+test_truncado_legado_e_redirecionamento (testes.teste_historico.Historico.test_truncado_legado_e_redirecionamento) ... ok
+test_url_e_tipo_exatos (testes.teste_historico.Historico.test_url_e_tipo_exatos) ... ok
+test_vazio (testes.teste_historico.Historico.test_vazio) ... ok
+
+----------------------------------------------------------------------
+Ran 46 tests in 0.365s
+
+OK
