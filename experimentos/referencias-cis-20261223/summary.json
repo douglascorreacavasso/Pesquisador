@@ -1,0 +1,29 @@
+{
+  "discovery": {
+    "count": 2069,
+    "unique_conservative_domain_keys": 2069,
+    "categories": 45,
+    "source_sha256": "554a737678929b3b4d8138cc3e485e845a7d25f69dfa7909ef721a37b55af716",
+    "source_license_sha256": "07704fa08e479d81930b0ad53c7c1d634c766736d27f725044949f982c1c9447",
+    "scope": "candidate discovery, not visited websites"
+  },
+  "pilot": {
+    "attempted_pages": 10,
+    "local_references": 8,
+    "unique_sites": 7,
+    "static_legible": 3,
+    "partial": 5,
+    "blocked": 2,
+    "duplicates": 0,
+    "raw_training_eligible": 0,
+    "target_sites": 500
+  },
+  "native_modules_used": [
+    "pq.procedencia.chave_url",
+    "pq.qualidade.url_valida",
+    "pq.limites_pedido.limites",
+    "pq.fotos.validar_png"
+  ],
+  "native_fotografar_used": false,
+  "images_published": false
+}
