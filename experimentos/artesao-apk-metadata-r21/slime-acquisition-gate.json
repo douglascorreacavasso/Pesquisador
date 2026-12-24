@@ -1,0 +1,46 @@
+{
+  "game": "Super Slime Simulator",
+  "package": "com.dramaton.slime",
+  "checked": "2026-12-24",
+  "source": "https://super-slime-simulator.en.uptodown.com/android/download",
+  "versions": "https://super-slime-simulator.en.uptodown.com/android/versions",
+  "official_developer": "https://www.dramaton.com/slime/support.html",
+  "official_dal": "https://www.dramaton.com/.well-known/assetlinks.json",
+  "official_sha256_cert": "3d872e222be4cc3f5f72f5a17222c842f864c60d6ea919e3a6becd51ace4de0a",
+  "metadata": {
+    "version": "13.10",
+    "date": "2026-12-19",
+    "type": "XAPK",
+    "size_reported": "164.72 MB",
+    "file_sha256_claim": "86dd4b753da23d639173460c7b116ddd9e85514d3af676f3175a9fa61c29cbd4",
+    "cert_signature_32_hex_claim": "1630e1f814b4697211d76e22008caa88",
+    "architecture": [
+      "armeabi-v7a",
+      "arm64-v8a"
+    ],
+    "minimum_android": "7.0",
+    "price": "free",
+    "license": "proprietary",
+    "store_claim": "published Google Play version matches",
+    "previous_versions": [
+      "13.02",
+      "12.93",
+      "12.91",
+      "12.82"
+    ],
+    "default_download": "store installer; manual variant workflow documented, direct target URL not independently confirmed"
+  },
+  "gates": {
+    "package_metadata": "pass",
+    "publisher_sha256_reference": "pass",
+    "publisher_distribution_authorization": "unconfirmed",
+    "apk_signature_cryptographic": "not tested",
+    "split_completeness": "not tested",
+    "compatible_x86_64": "fail for listed variant, other historical architectures unknown",
+    "direct_target": "unconfirmed",
+    "music_or_media_extraction": "not performed"
+  },
+  "decision": "pending; do not download incompatible variant or separate store installer, no bypass",
+  "downloads": 0,
+  "executions": 0
+}
