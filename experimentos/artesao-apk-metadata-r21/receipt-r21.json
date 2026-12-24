@@ -1,0 +1,36 @@
+{
+  "summary": {
+    "official_publisher_pages": 12,
+    "publisher_statuses": {
+      "erro_rede": 2,
+      "lido": 9,
+      "tempo_esgotado": 1
+    },
+    "publisher_direct_APK_link_candidates": 0,
+    "publisher_exact_package_direct_APK_link_candidates": 0,
+    "publisher_apple_or_huawei_or_amazon_links_unmatched": 13,
+    "indexed_variants": 47,
+    "distinct_games_indexed": 16,
+    "exact_package_label_games": 12,
+    "abi_games": 7,
+    "certificate_claim_games": 6,
+    "independent_official_DAL_count": 1,
+    "official_cert_matches": 0,
+    "x86_64_variant_count": 0,
+    "apk_authorized_ready": 0,
+    "downloaded_apks": 0,
+    "installed_apks": 0
+  },
+  "counts": {
+    "pesquisas": 16,
+    "achados": 47,
+    "downloads": 0,
+    "dominios": 0
+  },
+  "db_integrity": "ok",
+  "db_sha256": "daddf343d21c40d343e954705ef2268e5aadef2ea7ae9bbc285e1765512bd1e6",
+  "matrix_sha256": "ebe474b82d425578a3c83b1264c54810b1ba6d4da23cefd219cca47b36154f2f",
+  "native_candidate_callbacks": 16,
+  "original_r2_preserved": true,
+  "production_modified": false
+}
