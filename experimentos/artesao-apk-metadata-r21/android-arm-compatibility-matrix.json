@@ -1,0 +1,113 @@
+{
+  "date": "2026-12-24",
+  "scope": "read-only preflight; no boot/new software/game",
+  "host": {
+    "cpu": "AMD Ryzen 7 5700X",
+    "arch": "x64",
+    "windows": "Windows 10 Pro 64-bit",
+    "ram_kib": 33478736,
+    "free_kib": 15637780,
+    "whpx": "10.0.19045 usable; emulator -accel-check exit 0"
+  },
+  "sdk": {
+    "emulator": "37.3.10.0 build 16970787",
+    "installed_image": "system-images;android-35;default;x86_64 rev2",
+    "aarch64_binary_present": true,
+    "aarch64_authenticode": "Valid, Google LLC",
+    "direct_qemu_invocation_status": "exit 0xc0000135; no supported direct run proved; no VM started",
+    "arm_images_catalog": {
+      "source": "https://dl.google.com/android/repository/sys-img/android/sys-img2-3.xml",
+      "http": 200,
+      "available": [
+        {
+          "api": 30,
+          "bytes": 548363615
+        },
+        {
+          "api": 31,
+          "bytes": 635481190
+        },
+        {
+          "api": 32,
+          "bytes": 643262633
+        },
+        {
+          "api": 33,
+          "bytes": 672331372
+        },
+        {
+          "api": 34,
+          "bytes": 705115396
+        },
+        {
+          "api": 35,
+          "bytes": 769099654
+        },
+        {
+          "api": 36,
+          "bytes": 810736863
+        }
+      ],
+      "downloaded": false
+    }
+  },
+  "routes": [
+    {
+      "name": "existing AOSP x86_64",
+      "status": "local validated for own test fixture; ARM not proved",
+      "login": false,
+      "next": "retain for author-owned x86_64 tests"
+    },
+    {
+      "name": "official SDK AOSP ARM64 on x64 via software",
+      "status": "catalog and signed binary confirmed, boot unproven; no acceleration across architectures, performance likely slow",
+      "next": "consider only authorized Android app development, separate cache, after Unity, verify support before download",
+      "source": "https://developer.android.com/studio/run/emulator-acceleration"
+    },
+    {
+      "name": "Google official x86/x64 translation",
+      "status": "Google APIs and Play system images documented; eligibility development/debug only; no current translation proof in AOSP default",
+      "next": "do not extract bridge; use authorized SDK image only for eligible own Android app tests",
+      "source": "https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html"
+    },
+    {
+      "name": "BlueStacks 5",
+      "status": "official ARM32+ARM64+x86 ABI, local APK/XAPK and ADB documented; not installed; terms limit internal personal noncommercial use and prohibit unauthorized activities",
+      "next": "only if user approves separate lawful use, installation and applicable terms; do not embed binaries or bridges",
+      "sources": [
+        "https://support.bluestacks.com/hc/en-us/articles/360058929011-What-is-Application-Binary-Interface-ABI-in-BlueStacks-5",
+        "https://support.bluestacks.com/hc/en-us/articles/360057712191-How-to-install-an-app-from-the-BlueStacks-Store-Play-Store-or-using-an-APK-on-BlueStacks-5",
+        "https://support.bluestacks.com/hc/en-us/articles/23925869130381-How-to-enable-Android-Debug-Bridge-on-BlueStacks-5",
+        "https://www.bluestacks.com/terms-and-privacy.html"
+      ]
+    },
+    {
+      "name": "QEMU TCG standalone",
+      "status": "cross-architecture ARM32/64 on Windows supported by upstream; no compatible guest image/graphics stack boot proven",
+      "next": "open source arm guest candidate only, avoid arbitrary image/bridge, high cost",
+      "source": "https://www.qemu.org/docs/master/system/target-arm.html"
+    },
+    {
+      "name": "Cuttlefish ARM64 Linux/KVM",
+      "status": "official AOSP target ARM64-only plus matching host package, ADB+browser; requires ARM64 Linux and /dev/kvm; no host identified here",
+      "next": "prefer remote ARM Linux/KVM if available with user approval; API and gpu validation via own APK first",
+      "source": "https://source.android.com/docs/devices/cuttlefish/get-started"
+    },
+    {
+      "name": "Genymotion Desktop",
+      "status": "official x86_64 Windows; ARM translation external tooling not supported as universal; account/terms issue",
+      "next": "not selected",
+      "source": "https://docs.genymotion.com/usage/desktop/install_apps/"
+    }
+  ],
+  "games": {
+    "direct_authorized_apks": 0,
+    "installed": 0,
+    "metadata_x86_64_confirmed": 0,
+    "slime_official_cert_reference": true,
+    "slime_real_signer_checked": false
+  },
+  "recommendation": "Separate backend abstraction with no bridge extraction and strict capability probe. Use current x86_64 fixture; ARM capable official environment only after separate permission/license and lawful APK provenance. Cuttlefish ARM Linux best open route if available. No new boot while Unity.",
+  "downloads": 0,
+  "execution_of_external_game": 0
+}
