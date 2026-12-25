@@ -51,6 +51,72 @@ def parse(text,goal=None):
 def dump(path,obj):
  path.parent.mkdir(parents=True,exist_ok=True);tmp=path.with_suffix(path.suffix+'.tmp');tmp.write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding='utf8');tmp.replace(path)
 
+
+TRIAGEM_SCHEMA='pq-design-triage/1'
+TRIAGEM_FILE='TRIAGEM-DESIGN.json'
+CATALOGO_APROVADO='CATALOGO-DESIGN-APROVADO.json'
+
+def metadata_exclusion(meta):
+ """Exclusao conservadora por metadados; nunca aprova visualmente."""
+ label=' '.join(str(meta.get(k,'') or '') for k in ('titulo','descricao'))
+ patterns=[
+  (r'\b(?:search results|results on (?:google|ecosia|bing|duckduckgo|yahoo)|resultados (?:de )?(?:pesquisa|busca)|search engine results|SERP)\b','resultados de buscador geral'),
+  (r'\b(?:bluesky profile|social media profile|profile of |photo gallery|photograph of|portrait of|headshot|retrato de|foto de (?:uma? )?pessoa)\b','perfil, foto ou retrato descrito')]
+ for pattern,motive in patterns:
+  if re.search(pattern,label,re.I):return motive
+ return None
+
+def triage_index(base):
+ """Manifesto explicito, falha fechada para entradas ausentes, duplicadas ou invalidas."""
+ p=Path(base)/TRIAGEM_FILE
+ if not p.is_file():return {},None
+ try:
+  m=json.loads(p.read_text('utf8'))
+  if m.get('schema')!=TRIAGEM_SCHEMA:raise ValueError('schema')
+  index={}
+  for state in ('accepted','rejected','pending'):
+   rows=m.get(state,[])
+   if not isinstance(rows,list):raise ValueError('entries')
+   for item in rows:
+    sha=item.get('sha256','') if isinstance(item,dict) else ''
+    if not re.fullmatch(r'[a-f0-9]{64}',sha) or sha in index or not str(item.get('reason','')).strip():raise ValueError('sha/reason')
+    if state=='accepted' and not str(item.get('style','')).strip():raise ValueError('style')
+    index[sha]=(state,item)
+  return index,None
+ except (ValueError,TypeError,AttributeError,OSError):return {},'manifesto de triagem invalido; nenhuma aprovacao exportada'
+
+def export_reviewed(base,records):
+ """Unica lista de aprendizagem: somente SHA aprovado, bytes e procedencia conferidos."""
+ base=Path(base); index,error=triage_index(base); approved=[]; counts={'accepted':0,'rejected':0,'pending':0,'invalid':0}
+ for row in records:
+  sha=row.get('sha256','')
+  state,proof=index.get(sha,('pending',{}))
+  # Um filtro de metadados nao pode substituir uma revisao visual posterior.
+  if state=='accepted':
+   try:
+    p=base/row['arquivo']
+    if not re.fullmatch(r'[a-f0-9]{64}',sha) or not p.is_file() or p.is_symlink() or not p.resolve().is_relative_to(base.resolve()) or not 0<p.stat().st_size<=MAX_IMAGE or hashlib.sha256(p.read_bytes()).hexdigest()!=sha or not all(row.get(k) for k in ('autor','licenca','pagina')):raise ValueError('integridade/procedencia')
+    approved.append({**row,'triagem_visual':'accepted','triagem_evidencia':proof['reason'],'estilo_revisado':proof['style']})
+   except (KeyError,ValueError,OSError):
+    counts['invalid']+=1;continue
+  counts[state]+=1
+ dump(base/CATALOGO_APROVADO,approved)
+ return {'counts':counts,'error':error,'arquivo':CATALOGO_APROVADO}
+
+def record_visual_review(base,sha,decision,reason,style=''):
+ """Operador declara revisao visual; nao inferir aprovacao via OCR ou metadados."""
+ base=Path(base); index,error=triage_index(base)
+ if error:raise ValueError(error)
+ if decision not in ('accepted','rejected','pending') or not re.fullmatch(r'[a-f0-9]{64}',sha) or not str(reason).strip() or (decision=='accepted' and not str(style).strip()):raise ValueError('revisao incompleta')
+ records=json.loads((base/'CATALOGO-IMAGENS.json').read_text('utf8'))
+ if not any(r.get('sha256')==sha for r in records):raise ValueError('SHA nao catalogado')
+ entry={'sha256':sha,'reason':str(reason)[:1000]}
+ if decision=='accepted':entry['style']=str(style)[:200]
+ index[sha]=(decision,entry)
+ dump(base/TRIAGEM_FILE,{'schema':TRIAGEM_SCHEMA,'scope':'capturas de websites reais; aprovacao visual explicita','accepted':[r for st,r in index.values() if st=='accepted'],'rejected':[r for st,r in index.values() if st=='rejected'],'pending':[r for st,r in index.values() if st=='pending']})
+ return export_reviewed(base,records)
+
+
 def safe_dir(base,name):
  if not re.fullmatch(r'[a-zA-Z0-9_.-]{1,200}',name) or name in {'.','..'}:raise ValueError('nome inválido')
  p=base/name;p.mkdir(exist_ok=True,parents=True)
@@ -77,24 +143,15 @@ def image_meta(raw):
  return {'sha256':hashlib.sha256(raw).hexdigest(),'largura':w,'altura':h,'bytes':len(raw),'formato':fmt,'dhash':f'{dh:016x}'}
 
 def save_image(base,site,raw,meta,records):
+ exclusion=metadata_exclusion(meta)
+ if exclusion:raise ValueError('triagem metadados: '+exclusion)
  x=image_meta(raw);aspect=x['largura']/x['altura'];duplicate=next((r for r in records if r['sha256']==x['sha256'] or (abs(aspect-r['largura']/r['altura'])<.03 and (int(x['dhash'],16)^int(r['dhash'],16)).bit_count()<=3)),None)
  if duplicate:return {'estado':'duplicada','sha256':x['sha256'],'igual_a':duplicate['sha256']}
  folder=safe_dir(base,site);name=x['sha256'][:24]+IMAGE_TYPES[x['formato']];f=folder/name
  if f.exists():raise ValueError('arquivo existente sem registro; não sobrescrevo')
  tmp=folder/(name+'.part');tmp.write_bytes(raw);tmp.replace(f)
- cl=classify(meta.get('titulo','')+' '+meta.get('descricao',''),meta.get('css',''));row={**x,**meta,**cl,'site':site,'arquivo':str(f.relative_to(base)),'modificado':False,'estado':'salva'};row['estilos']=estilos_de(meta.get('titulo','')+' '+meta.get('descricao','')+' '+meta.get('css',''));records.append(row);dump(folder/(name+'.json'),row)
- for estilo in row['estilos']:
-  g=safe_dir(safe_dir(base,'ESTILOS'),estilo);g=safe_dir(g,site);ref=g/name
-  if not ref.exists():
-   try:ref.hardlink_to(f)
-   except OSError:shutil.copy2(f,ref)
-  dump(g/(name+'.json'),row)
- if cl['classe']=='vidro_indicio':
-  g=safe_dir(base,'EFEITO-DE-VIDRO');g=safe_dir(g,site);copy=g/name
-  if not copy.exists():
-   try:copy.hardlink_to(f)
-   except OSError:shutil.copy2(f,copy)
-  dump(g/(name+'.json'),row)
+ cl=classify(meta.get('titulo','')+' '+meta.get('descricao',''),meta.get('css',''));row={**x,**meta,**cl,'site':site,'arquivo':str(f.relative_to(base)),'modificado':False,'estado':'salva','triagem_visual':'pending'};row['estilos']=estilos_de(meta.get('titulo','')+' '+meta.get('descricao','')+' '+meta.get('css',''));records.append(row);dump(folder/(name+'.json'),row)
+ # Estilo e vidro sao apenas indicios antes da revisao. Nao criar copias de aprendizagem.
  return row
 
 def plain(v):return re.sub(r'<[^>]+>','',html.unescape(str(v or '')))[:1000]
@@ -128,6 +185,32 @@ def commons_candidates(b,query,limit):
    if i.get('mime') not in ('image/png','image/jpeg','image/webp') or i.get('size',0)>MAX_IMAGE:continue
    out.append({'url':url,'pagina':page,'titulo':p.get('title',''),'descricao':get('ImageDescription'),'autor':get('Artist'),'licenca':lic,'licenca_url':get('LicenseUrl'),'origem':'Commons API e metadados do arquivo','largura_oficial':i.get('width',0),'altura_oficial':i.get('height',0)})
  return sorted(out,key=lambda x:x['largura_oficial']*x['altura_oficial'],reverse=True),{'decisao':'lido','status':200,'candidatas':len(out)}
+
+
+COMMONS_CATEGORY='Category:Screenshots of websites'
+
+def commons_category_candidates(b,continuation=None,limit=50):
+ """Consulta somente metadados do namespace de arquivos da categoria oficial.
+ Nao baixar imagens; o operador deve verificar a pagina, licenca e pixels.
+ """
+ params={'action':'query','format':'json','generator':'categorymembers','gcmtitle':COMMONS_CATEGORY,'gcmtype':'file','gcmlimit':min(50,max(1,int(limit))),'prop':'imageinfo','iiprop':'url|size|mime|extmetadata','iilimit':1,'iiextmetadatafilter':'LicenseShortName|LicenseUrl|Artist|ImageDescription'}
+ if continuation:
+  if not isinstance(continuation,dict) or not continuation.get('gcmcontinue') or any(k not in ('continue','gcmcontinue') or not isinstance(v,str) or len(v)>4096 for k,v in continuation.items()):raise ValueError('cursor de categoria invalido')
+  params.update(continuation)
+ r=b.buscar_pagina('https://commons.wikimedia.org/w/api.php?'+urlencode(params))
+ if r.get('decisao')!='lido' or r.get('status')!=200:return [],continuation,{k:r.get(k) for k in ('decisao','status','detalhe')}
+ body=json.loads(r['corpo']);out=[]
+ if 'error' in body:return [],continuation,{'decisao':'erro_api','status':200}
+ for page in body.get('query',{}).get('pages',{}).values():
+  for i in page.get('imageinfo',[]):
+   m=i.get('extmetadata',{});get=lambda k:plain(m.get(k,{}).get('value',''));lic=get('LicenseShortName');url=i.get('url','');ref=i.get('descriptionurl','')
+   if not re.fullmatch(r'CC BY(?:-SA)? [1-4]\.0|CC0|Public domain',lic,re.I) or urlsplit(url).scheme!='https' or urlsplit(url).hostname!='upload.wikimedia.org' or urlsplit(ref).scheme!='https' or urlsplit(ref).hostname!='commons.wikimedia.org' or not get('LicenseUrl') or not get('Artist'):continue
+   if i.get('mime') not in ('image/png','image/jpeg','image/webp') or not 0<i.get('size',0)<=MAX_IMAGE:continue
+   row={'url':url,'pagina':ref,'titulo':page.get('title',''),'descricao':get('ImageDescription'),'autor':get('Artist'),'licenca':lic,'licenca_url':get('LicenseUrl'),'origem':'Commons categoria Screenshots of websites','largura_oficial':i.get('width',0),'altura_oficial':i.get('height',0),'triagem_visual':'pending','download_automatico':False}
+   if not metadata_exclusion(row):out.append(row)
+ cursor=body.get('continue')
+ if cursor and (not isinstance(cursor,dict) or cursor==continuation or any(k not in ('continue','gcmcontinue') or not isinstance(v,str) or len(v)>4096 for k,v in cursor.items()) or not cursor.get('gcmcontinue')):return out,None,{'decisao':'cursor_invalido','status':200,'candidatas':len(out)}
+ return out,cursor,{'decisao':'lido','status':200,'candidatas':len(out),'origem':'categoria','possui_proxima_pagina':bool(cursor)}
 
 class Colecao:
  def __init__(self,base=DESTINO):self.base=Path(base);self.lock=threading.RLock();self.state={'estado':'ocioso','sites':[]};self.thread=None;self.pause_event=threading.Event();self.cancel_event=threading.Event();self.ponto='nenhum';self.intervalo=10;self.contador=0
@@ -183,7 +266,7 @@ class Colecao:
     if ref.exists():
      try:links=json.loads(ref.read_text('utf8')).get('links',links)
      except ValueError:pass
-    q={'source':source,'row':row,'path':d,'checkpoint':cpfile,'links':links,'search_index':int(old.get('search_index',0)),'candidates':old.get('candidates',[]),'attempted':old.get('attempted',[]),'cooldown':float(old.get('cooldown',0)),'interval':max(8,float(old.get('interval',8))),'rss_done':bool(old.get('rss_done',False)),'local_done':False,'reports':old.get('reports',[])}
+    q={'source':source,'row':row,'path':d,'checkpoint':cpfile,'links':links,'search_index':int(old.get('search_index',0)),'candidates':old.get('candidates',[]),'attempted':old.get('attempted',[]),'cooldown':float(old.get('cooldown',0)),'interval':max(8,float(old.get('interval',8))),'rss_done':bool(old.get('rss_done',False)),'local_done':False,'reports':old.get('reports',[]),'category_continue':old.get('category_continue'),'category_done':bool(old.get('category_done',False)),'category_pages':int(old.get('category_pages',0)),'category_candidates':old.get('category_candidates',[])}
     if name=='commons.wikimedia.org' and old_global>q['cooldown']:q['cooldown']=old_global
     state_by[name]=q;pending.append(q);self._sync_row(q,records)
    # Fair round-robin: at most one network search, one media request or one source-local import slice per visit.
@@ -209,8 +292,19 @@ class Colecao:
         q['rss_done']=True;q['links'].extend(extra)
        row['estado']='parcial';self._save_source(q,records);pending.remove(q);self._boundary('RSS concluído: '+name,source_done=True);continue
       if mode=='commons':
+       if not q['category_done']:
+        self.state['atual']=name+' / categoria oficial website';self._boundary('categoria '+COMMONS_CATEGORY);b.cfg['intervalos_host']['commons.wikimedia.org']=q['interval']
+        category,cursor,result=commons_category_candidates(b,q['category_continue'],50);q['reports'].append(result)
+        if result.get('status')==429:self._cooldown(q,result,b,'commons.wikimedia.org');self._save_source(q,records);continue
+        if result.get('decisao')!='lido':row['estado']='parcial';self._save_source(q,records);pending.remove(q);self._boundary('categoria interrompida; cursor preservado '+name,source_done=True);continue
+        q['category_pages']+=1;seen_cat={a['url'] for a in q['category_candidates']}
+        for a in category:
+         if a['url'] not in seen_cat:q['category_candidates'].append(a);seen_cat.add(a['url']);q['links'].append({'url':a['pagina'],'titulo':a['titulo'],'origem':'Commons categoria, aguardando triagem visual'})
+        q['category_continue']=cursor;q['category_done']=not bool(cursor);self._save_source(q,records);continue
        terms=['ARQUIVOS-QA-CONFERIDOS',*TERMOS_UI];done_urls={x.get('url') for x in records if x['site']==name};v=next((x for x in q['candidates'] if x['url'] not in done_urls and x['url'] not in q['attempted']),None)
        if v:
+        excluded=metadata_exclusion(v)
+        if excluded:q['attempted'].append(v['url']);q['reports'].append({'arquivo':v['titulo'],'decisao':'excluido_metadados','motivo':excluded});self._save_source(q,records);continue
         self.state['atual']=name+' — '+v['titulo'];self._boundary('imagem '+v['titulo']);b.cfg['intervalos_host']['upload.wikimedia.org']=q['interval'];resp=b.buscar_pagina(v['url'],aceitar_midia=True)
         if resp.get('status')==429:self._cooldown(q,resp,b,'upload.wikimedia.org');self._save_source(q,records);continue
         q['attempted'].append(v['url'])
@@ -225,19 +319,21 @@ class Colecao:
         q['search_index']+=1;seen={x['url'] for x in q['candidates']}
         for x in items:
          label=x['titulo']+' '+x['descricao'];
-         if x['url'] not in seen and re.search(r'website|web app|web interface|dashboard|landing page|interface screenshot|software user interface',label,re.I) and not re.search(r'bluesky|profile of|social media profile|photo gallery|photograph of',label,re.I):q['candidates'].append(x);seen.add(x['url']);q['links'].append({'url':x['pagina'],'titulo':x['titulo'],'origem':'Commons API'})
+         if x['url'] not in seen and re.search(r'website|web app|web interface|dashboard|landing page|interface screenshot|software user interface',label,re.I) and not metadata_exclusion(x):q['candidates'].append(x);seen.add(x['url']);q['links'].append({'url':x['pagina'],'titulo':x['titulo'],'origem':'Commons API'})
         q['candidates'].sort(key=lambda x:x['largura_oficial']*x['altura_oficial'],reverse=True);self._save_source(q,records);continue
        row['estado']='parcial';self._save_source(q,records);pending.remove(q);self._boundary('catálogo permitido esgotado: '+name,source_done=True);continue
       row['estado']='aguarda_permissao';self._save_source(q,records);pending.remove(q)
      except Exception as e:row['estado']='erro';q['reports'].append({'erro':type(e).__name__+': '+str(e)[:160]});self._save_source(q,records);pending.remove(q)
     if pending and not progressed:
      times=[q['cooldown'] for q in pending if q['cooldown']>time.time()];until=min(times) if times else time.time()+1;self.state['estado']='aguardando_limite';self.state['retomar_apos']=until;self.state['atual']='Todas as fontes elegíveis aguardam seu prazo individual';self._persist();time.sleep(min(5,max(.5,until-time.time())))
-   dump(self.base/'CATALOGO-IMAGENS.json',records);self.state['estado']='concluido_com_limites' if any(x['estado']!='meta_atingida' for x in self.state['sites']) else 'concluido';self.state['retomar_apos']=0;self.state['atual']='Fim da rodada';self._persist()
+   dump(self.base/'CATALOGO-IMAGENS.json',records);self.state['triagem']=export_reviewed(self.base,records);self.state['estado']='concluido_com_limites' if any(x['estado']!='meta_atingida' for x in self.state['sites']) else 'concluido';self.state['retomar_apos']=0;self.state['atual']='Fim da rodada';self._persist()
   except Exception as e:self.state['estado']='erro';self.state['atual']=type(e).__name__+': '+str(e)[:200];self._persist()
  def _sync_row(self,q,records):
   name=q['source']['site'];row=q['row'];row['imagens']=sum(x['site']==name for x in records);row['vidro']=sum(x['site']==name and x['classe']=='vidro_indicio' for x in records);row['links']=len({x['url'] for x in q['links']});row['retomar_apos']=q['cooldown'];row['intervalo_segundos']=q['interval'];row['checkpoint']=f"{q['search_index']} consultas; {len(q['attempted'])} arquivos avaliados";row['rede']=q['reports'][-1] if q['reports'] else None
  def _save_source(self,q,records):
-  self._sync_row(q,records);dump(q['checkpoint'],{k:q[k] for k in ['search_index','candidates','attempted','cooldown','interval','rss_done','reports']});dump(q['path']/'REFERENCIAS.json',{'fonte':q['source'],'links':q['links'],'resultado':q['row']});dump(self.base/'CATALOGO-IMAGENS.json',records);self._persist()
+  self._sync_row(q,records);
+  if q['source']['modo']=='commons':dump(q['path']/'CANDIDATOS-CATEGORIA-DESIGN.json',q['category_candidates'])
+  dump(q['checkpoint'],{k:q[k] for k in ['search_index','candidates','attempted','cooldown','interval','rss_done','reports','category_continue','category_done','category_pages','category_candidates']});dump(q['path']/'REFERENCIAS.json',{'fonte':q['source'],'links':q['links'],'resultado':q['row']});dump(self.base/'CATALOGO-IMAGENS.json',records);self.state['triagem']=export_reviewed(self.base,records);self._persist()
  def _cooldown(self,q,result,b,host):
   m=re.search(r'Retry-After: (\d+)',str(result.get('detalhe','')));delay=max(60,int(m.group(1))) if m else 3600;q['cooldown']=time.time()+delay;q['interval']=min(60,max(12,q['interval']*2));b.cfg['intervalos_host'][host]=q['interval'];q['row']['estado']='aguardando_limite';q['reports'].append({'estado':'limite temporário','host':host,'retomar_apos':q['cooldown'],'ritmo':q['interval']});self.state['checkpoint']='Cooldown individual: '+q['source']['site']
  def _local_authorized(self,q,records,goal):
