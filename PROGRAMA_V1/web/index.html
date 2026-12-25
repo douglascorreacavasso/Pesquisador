@@ -18,6 +18,7 @@
     <button class="bt" id="bt-tutorial" data-dica="Tutorial (F1)|Passo a passo com balões que apontam cada controle.">❔</button>
     <button class="bt" id="bt-letra" data-dica="Texto maior|Aumenta ou volta o tamanho das letras.">A+</button>
   </div>
+  <div class="window-controls" role="group" aria-label="Controles da janela" hidden><button id="win-min" title="Minimizar" aria-label="Minimizar">&#8722;</button><button id="win-max" title="Maximizar ou restaurar" aria-label="Maximizar ou restaurar">&#9633;</button><button id="win-close" title="Fechar" aria-label="Fechar">&#215;</button></div>
 </header>
 <nav class="abas vidro" id="abas">
   <button data-aba="design">▤ Referências de design</button>
@@ -33,7 +34,7 @@
   <button data-aba="ajuda" data-dica="Ajuda e manual|Como usar, o manual e o que o programa NÃO faz.">📘 Ajuda</button>
 </nav>
 <main id="conteudo">
-<section class="aba" id="aba-design"><div class="vidro caixa design-panel"><h2>Pesquisa de referências de design</h2><p>Cole texto completo, listas de sites, nichos e instruções. A meta é por fonte; o acervo preserva bytes originais, autor, licença, dimensões, origem e evidência de vidro. Fontes sem autorização de extração recebem links e pendência, não raspagem.</p><label for="design-command">Comando completo</label><textarea id="design-command" rows="9" placeholder="Cole uma lista de sites e o que deseja encontrar..."></textarea><div class="design-controls"><label>Meta por site <input type="number" id="design-goal" min="1" max="500" value="500"></label><button class="bt" id="design-plan">Interpretar comando</button><button class="bt forte" id="design-start">Iniciar coleta</button></div><div class="design-controls design-playback"><button class="bt forte" id="design-resume">▶ Play / Continuar</button><button class="bt" id="design-pause">Ⅱ Pausar</button><button class="bt" id="design-restart">↻ Recomeçar rodada</button><label>Ponto de parada <select id="design-break"><option value="nenhum">Nenhum</option><option value="fonte">Após cada fonte</option><option value="imagens">A cada N imagens</option></select></label><label>N <input id="design-interval" type="number" min="1" max="500" value="10"></label><button class="bt" id="design-break-save">Aplicar</button></div><p id="design-root">Destino: E:\PESQUISADOR - REFERENCIAS DESIGN</p><div class="design-status" id="design-status" role="status" aria-live="polite">Aguardando comando</div><progress id="design-progress" max="1" value="0"></progress><div id="design-sites" class="design-sites"></div></div></section>
+<section class="aba" id="aba-design"><div class="vidro caixa design-panel"><h2>Pesquisa de referências de design</h2><p>Cole texto completo, listas de sites, nichos e instruções. A meta é por fonte; o acervo preserva bytes originais, autor, licença, dimensões, origem e evidência de vidro. Fontes sem autorização de extração recebem links e pendência, não raspagem.</p><label for="design-command">Comando completo</label><textarea id="design-command" rows="9" placeholder="Cole uma lista de sites e o que deseja encontrar..."></textarea><div class="design-controls"><label>Meta por site <input type="number" id="design-goal" min="1" max="500" value="500"></label><button class="bt" id="design-plan">Interpretar comando</button><button class="bt forte" id="design-start">Iniciar coleta</button></div><div class="design-controls design-playback"><button class="bt forte" id="design-resume">▶ Play / Continuar</button><button class="bt" id="design-pause">Ⅱ Pausar</button><button class="bt" id="design-restart">↻ Recomeçar rodada</button><label>Ponto de parada <select id="design-break"><option value="nenhum">Nenhum</option><option value="fonte">Após cada fonte</option><option value="imagens">A cada N imagens</option></select></label><label>N <input id="design-interval" type="number" min="1" max="500" value="10"></label><button class="bt" id="design-break-save">Aplicar</button></div><p id="design-root">Destino: E:\PESQUISADOR - REFERENCIAS DESIGN</p><p id="design-triagem" class="fraco" role="status">Triagem visual obrigatória antes da mineração.</p><div class="design-status" id="design-status" role="status" aria-live="polite">Aguardando comando</div><progress id="design-progress" max="1" value="0"></progress><div id="design-sites" class="design-sites"></div></div></section>
 
   <!-- PAINEL -->
   <section class="aba" id="aba-painel">
@@ -226,5 +227,6 @@
   }catch(e){}
 })();
 </script>
+<div id="win-resize" title="Redimensionar janela" aria-label="Redimensionar janela" hidden></div>
 </body>
 </html>
