@@ -496,6 +496,7 @@ function recarregarTudo() {
   abrirAba(E.aba);
 }
 Padrao.iniciar({
+  semInicio: location.search.includes('design=1'), semTutorial: location.search.includes('design=1'), semSplash: location.search.includes('design=1'),
   id: 'pesquisador', nome: 'PESQUISADOR', subtitulo: 'pesquisa online em profundidade', icone: 'icone.svg', versao: '4.0',
   novo: { rotulo: 'Nova pesquisa', descricao: 'Escolher o alvo, os tipos e as fontes.', acao: () => { abrirAba('pesquisar'); $('#p-alvo').focus(); } },
   recentes,
@@ -514,8 +515,9 @@ api('config').then(r => { E.cfg = r.config; }).catch(() => { });
 function mostrarDesign(r, plano=false){
  const rows=r.sites||[];$('#design-root').textContent='Destino: '+(r.pasta||r.destino||'E:\\PESQUISADOR - REFERENCIAS DESIGN');
  const state=plano?'Plano interpretado':r.estado==='processando'?'Processando: '+r.atual:r.estado==='pausando'?'Pausando no próximo ponto seguro':r.estado==='pausado'?'Pausado no checkpoint: '+r.checkpoint:r.estado==='aguardando_limite'?'Aguardando limite — retoma em '+Math.max(0,Math.ceil((r.retomar_apos-Date.now()/1000)/60))+' min. Checkpoint: '+r.checkpoint:r.estado==='concluido_com_limites'?'Rodada encerrada com limites de acesso':r.estado==='concluido'?'Meta concluída':r.estado==='erro'?'Erro: '+r.atual:'Aguardando comando';
+ const tri=$('#design-triagem');if(tri){let t=r.triagem?.counts;tri.textContent=t?'Triagem visual: '+(t.accepted||0)+' aprovadas · '+(t.rejected||0)+' rejeitadas · '+(t.pending||0)+' pendentes. Só aprovadas alimentam o CROMAVÉU.':'Triagem visual obrigatória antes da mineração.';}
  const st=$('#design-status');st.textContent=state;st.classList.toggle('running',r.estado==='processando');const n=rows.filter(x=>!['fila','processando',undefined].includes(x.estado)).length;$('#design-progress').max=Math.max(1,rows.length);$('#design-progress').value=n;$('#design-pause').disabled=!['processando','aguardando_limite','pausando'].includes(r.estado);$('#design-resume').disabled=r.estado==='processando';$('#design-restart').disabled=['processando','aguardando_limite','pausando','pausado'].includes(r.estado);
- const area=$('#design-sites');area.replaceChildren();for(const row of rows){let card=document.createElement('article');card.className='vidro caixa design-site';let t=document.createElement('h3');t.textContent=row.site+' — '+(row.estado||row.modo);let v=document.createElement('p');v.textContent=row.categoria+' | '+(row.imagens||0)+' / '+r.meta_por_site+' imagens · '+(row.links||0)+' links · '+(row.vidro||0)+' indícios de vidro · '+(row.duplicadas||0)+' duplicadas';let a=document.createElement('a');a.href=row.politica;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Política/origem';let m=document.createElement('p');m.textContent=row.motivo+(row.rede?' | Rede: '+(row.rede.decisao||'')+' '+(row.rede.detalhe||''):'');card.append(t,v,m,a);area.append(card)}
+ const area=$('#design-sites');area.replaceChildren();for(const row of rows){let card=document.createElement('article');card.className='vidro caixa design-site';let t=document.createElement('h3');t.textContent=row.site+' — '+(row.estado||row.modo);let v=document.createElement('p');v.textContent=row.categoria+' | '+(row.imagens||0)+' / '+r.meta_por_site+' imagens · '+(row.links||0)+' links · '+(row.vidro||0)+' indícios de vidro · '+(row.duplicadas||0)+' duplicadas';let a=document.createElement('a');a.href=row.politica;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Política/origem';let m=document.createElement('p');m.textContent=row.motivo+(row.rede?' | Rede: '+(row.rede.decisao||row.rede.estado||'')+' '+(row.rede.detalhe||''):'')+(row.retomar_apos>Date.now()/1000?' | Retoma em '+Math.max(0,Math.ceil((row.retomar_apos-Date.now()/1000)/60))+' min.':'')+(row.intervalo_segundos?' | Ritmo: '+row.intervalo_segundos+' s por fonte':'')+(row.checkpoint?' | '+row.checkpoint:'');card.append(t,v,m,a);area.append(card)}
 }
 async function atualizarDesign(){let r=await api('design_status');if(r.comando&&!$('#design-command').value)$('#design-command').value=r.comando;mostrarDesign(r)}
 $('#design-plan').onclick=()=>tentar(async()=>{let r=await api('design_plan',{comando:$('#design-command').value,meta_por_site:Number($('#design-goal').value)});mostrarDesign(r,true)});
@@ -524,3 +526,24 @@ for(const [id,action] of [['design-resume','design_resume'],['design-pause','des
 setInterval(()=>{if(E.aba==='design')atualizarDesign().catch(()=>{})},800);
 abrirAba(location.search.includes('design=1')?'design':'painel');
 
+
+/* Controles reais apenas quando a ponte nativa do Pesquisador está presente. */
+function pqNativeWindow(){
+ const api=window.pywebview?.api;if(!api||!api.minimizar)return;
+ document.documentElement.classList.add('pq-native');
+ const buttons=document.querySelector('.window-controls');if(!buttons)return;
+ buttons.hidden=false;
+ document.querySelector('#win-min').onclick=()=>api.minimizar();
+ document.querySelector('#win-max').onclick=()=>api.alternar();
+ document.querySelector('#win-close').onclick=()=>api.fechar();
+ const marca=document.querySelector('.topo .marca');
+ marca.addEventListener('mousedown',e=>{if(e.button===0)api.arrastar()});
+ marca.addEventListener('dblclick',()=>api.alternar());
+ const grip=document.querySelector('#win-resize');grip.hidden=false;
+ let start=null;
+ grip.addEventListener('pointerdown',e=>{start={x:e.screenX,y:e.screenY,w:innerWidth,h:innerHeight};grip.setPointerCapture(e.pointerId)});
+ grip.addEventListener('pointerup',e=>{if(start){api.redimensionar(start.w+e.screenX-start.x,start.h+e.screenY-start.y);start=null}});
+ grip.addEventListener('pointercancel',()=>start=null);
+}
+window.addEventListener('pywebviewready',pqNativeWindow,{once:true});
+if(window.pywebview?.api)pqNativeWindow();
