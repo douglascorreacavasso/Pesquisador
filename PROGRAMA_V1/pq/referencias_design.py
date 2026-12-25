@@ -99,7 +99,7 @@ def save_image(base,site,raw,meta,records):
 
 def plain(v):return re.sub(r'<[^>]+>','',html.unescape(str(v or '')))[:1000]
 
-def network():return Buscador({'intervalo_web':3.0,'teto_bytes_web':MAX_IMAGE,'onion_ligado':False,'rotas':{},'rotas_alternativas':[],'lan_lista_branca':[],'web_pelo_tor':False,'robots_dispensado':['https://commons.wikimedia.org/w/api.php'],'timeout':15.0})
+def network():return Buscador({'intervalo_web':8.0,'teto_bytes_web':MAX_IMAGE,'onion_ligado':False,'rotas':{},'rotas_alternativas':[],'lan_lista_branca':[],'web_pelo_tor':False,'robots_dispensado':['https://commons.wikimedia.org/w/api.php'],'timeout':15.0})
 
 def rss_links(b):
  r=b.buscar_pagina('https://onepagelove.com/feed');status={k:r.get(k) for k in ['url','status','decisao','detalhe','bytes']}
@@ -175,57 +175,85 @@ class Colecao:
  def _persist(self):dump(self.base/'STATUS.json',self.state)
  def _run(self,plan):
   try:
-   self.base.mkdir(parents=True,exist_ok=True);safe_dir(self.base,'EFEITO-DE-VIDRO');safe_dir(self.base,'ENTRADA-AUTORIZADA');[safe_dir(safe_dir(self.base,'ESTILOS'),x) for x in ESTILOS];dump(self.base/'PLANO.json',plan);b=network();records=[]
-   # Reuse prior metadata for exact/near duplicates, not regenerate or overwrite.
+   self.base.mkdir(parents=True,exist_ok=True);safe_dir(self.base,'EFEITO-DE-VIDRO');safe_dir(self.base,'ENTRADA-AUTORIZADA');[safe_dir(safe_dir(self.base,'ESTILOS'),x) for x in ESTILOS];dump(self.base/'PLANO.json',plan);b=network();records=[];state_by={};pending=[];old_global=self.state.get('retomar_apos',0)
    for d in self.base.iterdir():
     if d.is_dir() and '.' in d.name and not d.is_symlink():records.extend(json.loads(f.read_text('utf8')) for f in d.glob('*.json') if re.fullmatch(r'[a-f0-9]{24}\.(png|jpg|webp)\.json',f.name))
-   for s,row in zip(plan['sites'],self.state['sites']):
-    self._boundary('antes de '+s['site']);name=s['site'];d=safe_dir(self.base,name);row['imagens']=sum(q['site']==name for q in records);row['vidro']=sum(q['site']==name and q['classe']=='vidro_indicio' for q in records);row['estado']='processando';self.state['atual']=name;self._persist();links=[{'url':'https://'+name+'/','titulo':'Página inicial','origem':'comando do usuário'}];err=None
-    try:
-     if s['modo']=='rss':extra,err=rss_links(b);links.extend(extra)
-     elif s['modo']=='commons':
-      imgs=[];searches=[];seen=set()
-      if self.state.get('retomar_apos',0)>time.time():self._wait_limit(self.state['retomar_apos'])
-      cached=d/'CANDIDATAS.json';cache=json.loads(cached.read_text('utf8')) if cached.is_file() else None
-      if cache:imgs=cache.get('imagens',[]);searches=cache.get('consultas',[]);seen={x['url'] for x in imgs}
-      for term in ([] if cache else ['ARQUIVOS-QA-CONFERIDOS',*TERMOS_UI]):
-       self._boundary(name+' consulta '+term);self.state['atual']=name+' — '+term;self._persist();items,result=commons_candidates(b,term,min(50,plan['meta_por_site']));searches.append({'termo':term,**result})
-       if result.get('status')==429:break
-       for x in items:
-        if x['url'] not in seen and re.search(r'interface|dashboard|website|web app|screenshot|application|software',x['titulo']+' '+x['descricao'],re.I):seen.add(x['url']);imgs.append(x)
-      dump(cached,{'imagens':imgs,'consultas':searches});err={'consultas':searches,'candidatas':len(imgs)};imgs.sort(key=lambda x:x['largura_oficial']*x['altura_oficial'],reverse=True);links.extend({'url':x['pagina'],'titulo':x['titulo'],'origem':'Commons API'} for x in imgs)
-      for x in imgs:
-       if sum(q['site']==name for q in records)>=plan['meta_por_site']:break
-       if any(q.get('url')==x['url'] for q in records):continue
-       self._boundary(name+' imagem '+x['titulo']);resp=b.buscar_pagina(x['url'],aceitar_midia=True)
-       while resp.get('status')==429:
-        row['limite_taxa']=True; m=re.search(r'Retry-After: (\d+)',str(resp.get('detalhe','')));delay=max(60,int(m.group(1))) if m else 3600;self.state['retomar_apos']=time.time()+delay;self._persist();self._wait_limit(self.state['retomar_apos']);self._boundary(name+' retomando imagem '+x['titulo']);resp=b.buscar_pagina(x['url'],aceitar_midia=True)
-       if resp.get('decisao')!='lido' or resp.get('status')!=200:continue
-       if urlsplit(resp.get('url_final','')).hostname!='upload.wikimedia.org':continue
-       try:res=save_image(self.base,name,resp['corpo'],x,records);row['duplicadas']+=res['estado']=='duplicada'
-       except (ValueError,OSError):continue
-       row['imagens']=sum(q['site']==name for q in records);self._boundary(name+' imagem verificada',saved=res['estado']=='salva')
-     # Only local user-authorized exports for other sources; no bulk network extraction.
-     ent=safe_dir(safe_dir(self.base,'ENTRADA-AUTORIZADA'),name);manifest=ent/'manifest.json'
-     if manifest.is_file():
-      items=json.loads(manifest.read_text('utf8'))
-      if not isinstance(items,list) or len(items)>5000:raise ValueError('manifesto inválido')
-      candidates=[]
-      for x in items:
-       if not isinstance(x,dict) or x.get('autorizado') is not True or not all(x.get(k) for k in ['arquivo','pagina','autor','licenca','permissao']):continue
-       f=ent/Path(x['arquivo']).name
-       if not f.is_file() or f.is_symlink() or not f.resolve().is_relative_to(ent.resolve()) or f.stat().st_size>MAX_IMAGE:continue
-       try:raw=f.read_bytes();m=image_meta(raw);candidates.append((m['largura']*m['altura'],f,x))
-       except (ValueError,OSError):continue
-      for _,f,x in sorted(candidates,key=lambda q:q[0],reverse=True):
-       self._boundary(name+' importação '+f.name)
-       if sum(q['site']==name for q in records)>=plan['meta_por_site']:break
-       try:res=save_image(self.base,name,f.read_bytes(),{k:x[k] for k in ('pagina','autor','licenca','permissao','titulo','descricao','css','licenca_url') if k in x},records);row['duplicadas']+=res['estado']=='duplicada'
-       except (ValueError,OSError):continue
-       row['imagens']=sum(q['site']==name for q in records);self._boundary(name+' importação verificada',saved=res['estado']=='salva')
-     row['estado']='meta_atingida' if sum(q['site']==name for q in records)>=plan['meta_por_site'] else ('aguarda_permissao' if s['modo'] in ('restrito','revisao') else 'parcial')
-    except Exception as e:row['estado']='erro';err={'detalhe':type(e).__name__+': '+str(e)[:160]}
-    row.update(links=len({q['url'] for q in links}),imagens=sum(q['site']==name for q in records),vidro=sum(q['site']==name and q['classe']=='vidro_indicio' for q in records),rede=err)
-    dump(d/'REFERENCIAS.json',{'fonte':s,'links':links,'resultado':row});self._boundary('fonte concluída: '+name,source_done=True)
-   dump(self.base/'CATALOGO-IMAGENS.json',records);self.state['estado']='concluido_com_limites' if any(r['estado']!='meta_atingida' for r in self.state['sites']) else 'concluido';self.state['atual']='Fim da rodada';self._persist()
+   for source,row in zip(plan['sites'],self.state['sites']):
+    name=source['site'];d=safe_dir(self.base,name);cpfile=d/'CHECKPOINT.json';old=json.loads(cpfile.read_text('utf8')) if cpfile.is_file() else {};links=[{'url':'https://'+name+'/','titulo':'Página inicial','origem':'comando do usuário'}];ref=d/'REFERENCIAS.json'
+    if ref.exists():
+     try:links=json.loads(ref.read_text('utf8')).get('links',links)
+     except ValueError:pass
+    q={'source':source,'row':row,'path':d,'checkpoint':cpfile,'links':links,'search_index':int(old.get('search_index',0)),'candidates':old.get('candidates',[]),'attempted':old.get('attempted',[]),'cooldown':float(old.get('cooldown',0)),'interval':max(8,float(old.get('interval',8))),'rss_done':bool(old.get('rss_done',False)),'local_done':False,'reports':old.get('reports',[])}
+    if name=='commons.wikimedia.org' and old_global>q['cooldown']:q['cooldown']=old_global
+    state_by[name]=q;pending.append(q);self._sync_row(q,records)
+   # Fair round-robin: at most one network search, one media request or one source-local import slice per visit.
+   while pending:
+    progressed=False
+    for q in list(pending):
+     name=q['source']['site'];row=q['row'];self._boundary('fila '+name)
+     if row['imagens']>=plan['meta_por_site']:row['estado']='meta_atingida';self._save_source(q,records);pending.remove(q);continue
+     now=time.time()
+     if q['cooldown']>now:row['estado']='aguardando_limite';self._save_source(q,records);continue
+     row['estado']='processando';self.state['estado']='processando';self.state['atual']=name;self._persist();progressed=True
+     try:
+      if not q['local_done']:
+       self._local_authorized(q,records,plan['meta_por_site']);q['local_done']=True;self._sync_row(q,records)
+       if row['imagens']>=plan['meta_por_site']:row['estado']='meta_atingida';self._save_source(q,records);pending.remove(q);continue
+      mode=q['source']['modo']
+      if mode in ('restrito','revisao'):
+       row['estado']='aguarda_permissao';self._save_source(q,records);pending.remove(q);self._boundary('fonte encerrada: '+name,source_done=True);continue
+      if mode=='rss':
+       if not q['rss_done']:
+        extra,result=rss_links(b);q['reports'].append(result)
+        if result.get('status')==429:self._cooldown(q,result,b,'onepagelove.com');self._save_source(q,records);continue
+        q['rss_done']=True;q['links'].extend(extra)
+       row['estado']='parcial';self._save_source(q,records);pending.remove(q);self._boundary('RSS concluído: '+name,source_done=True);continue
+      if mode=='commons':
+       terms=['ARQUIVOS-QA-CONFERIDOS',*TERMOS_UI];done_urls={x.get('url') for x in records if x['site']==name};v=next((x for x in q['candidates'] if x['url'] not in done_urls and x['url'] not in q['attempted']),None)
+       if v:
+        self.state['atual']=name+' — '+v['titulo'];self._boundary('imagem '+v['titulo']);b.cfg['intervalos_host']['upload.wikimedia.org']=q['interval'];resp=b.buscar_pagina(v['url'],aceitar_midia=True)
+        if resp.get('status')==429:self._cooldown(q,resp,b,'upload.wikimedia.org');self._save_source(q,records);continue
+        q['attempted'].append(v['url'])
+        if resp.get('decisao')=='lido' and resp.get('status')==200 and urlsplit(resp.get('url_final','')).hostname=='upload.wikimedia.org':
+         try:out=save_image(self.base,name,resp['corpo'],v,records);row['duplicadas']+=out['estado']=='duplicada';self._sync_row(q,records);self._boundary('imagem verificada '+v['titulo'],saved=out['estado']=='salva')
+         except (ValueError,OSError) as e:q['reports'].append({'arquivo':v['titulo'],'erro':str(e)[:120]})
+        else:q['reports'].append({'arquivo':v['titulo'],'decisao':resp.get('decisao'),'status':resp.get('status')})
+        self._save_source(q,records);continue
+       if q['search_index']<len(terms):
+        term=terms[q['search_index']];self.state['atual']=name+' — '+term;self._boundary('consulta '+term);b.cfg['intervalos_host']['commons.wikimedia.org']=q['interval'];items,result=commons_candidates(b,term,min(50,plan['meta_por_site']));q['reports'].append({'termo':term,**result})
+        if result.get('status')==429:self._cooldown(q,result,b,'commons.wikimedia.org');self._save_source(q,records);continue
+        q['search_index']+=1;seen={x['url'] for x in q['candidates']}
+        for x in items:
+         label=x['titulo']+' '+x['descricao'];
+         if x['url'] not in seen and re.search(r'website|web app|web interface|dashboard|landing page|interface screenshot|software user interface',label,re.I) and not re.search(r'bluesky|profile of|social media profile|photo gallery|photograph of',label,re.I):q['candidates'].append(x);seen.add(x['url']);q['links'].append({'url':x['pagina'],'titulo':x['titulo'],'origem':'Commons API'})
+        q['candidates'].sort(key=lambda x:x['largura_oficial']*x['altura_oficial'],reverse=True);self._save_source(q,records);continue
+       row['estado']='parcial';self._save_source(q,records);pending.remove(q);self._boundary('catálogo permitido esgotado: '+name,source_done=True);continue
+      row['estado']='aguarda_permissao';self._save_source(q,records);pending.remove(q)
+     except Exception as e:row['estado']='erro';q['reports'].append({'erro':type(e).__name__+': '+str(e)[:160]});self._save_source(q,records);pending.remove(q)
+    if pending and not progressed:
+     times=[q['cooldown'] for q in pending if q['cooldown']>time.time()];until=min(times) if times else time.time()+1;self.state['estado']='aguardando_limite';self.state['retomar_apos']=until;self.state['atual']='Todas as fontes elegíveis aguardam seu prazo individual';self._persist();time.sleep(min(5,max(.5,until-time.time())))
+   dump(self.base/'CATALOGO-IMAGENS.json',records);self.state['estado']='concluido_com_limites' if any(x['estado']!='meta_atingida' for x in self.state['sites']) else 'concluido';self.state['retomar_apos']=0;self.state['atual']='Fim da rodada';self._persist()
   except Exception as e:self.state['estado']='erro';self.state['atual']=type(e).__name__+': '+str(e)[:200];self._persist()
+ def _sync_row(self,q,records):
+  name=q['source']['site'];row=q['row'];row['imagens']=sum(x['site']==name for x in records);row['vidro']=sum(x['site']==name and x['classe']=='vidro_indicio' for x in records);row['links']=len({x['url'] for x in q['links']});row['retomar_apos']=q['cooldown'];row['intervalo_segundos']=q['interval'];row['checkpoint']=f"{q['search_index']} consultas; {len(q['attempted'])} arquivos avaliados";row['rede']=q['reports'][-1] if q['reports'] else None
+ def _save_source(self,q,records):
+  self._sync_row(q,records);dump(q['checkpoint'],{k:q[k] for k in ['search_index','candidates','attempted','cooldown','interval','rss_done','reports']});dump(q['path']/'REFERENCIAS.json',{'fonte':q['source'],'links':q['links'],'resultado':q['row']});dump(self.base/'CATALOGO-IMAGENS.json',records);self._persist()
+ def _cooldown(self,q,result,b,host):
+  m=re.search(r'Retry-After: (\d+)',str(result.get('detalhe','')));delay=max(60,int(m.group(1))) if m else 3600;q['cooldown']=time.time()+delay;q['interval']=min(60,max(12,q['interval']*2));b.cfg['intervalos_host'][host]=q['interval'];q['row']['estado']='aguardando_limite';q['reports'].append({'estado':'limite temporário','host':host,'retomar_apos':q['cooldown'],'ritmo':q['interval']});self.state['checkpoint']='Cooldown individual: '+q['source']['site']
+ def _local_authorized(self,q,records,goal):
+  name=q['source']['site'];ent=safe_dir(safe_dir(self.base,'ENTRADA-AUTORIZADA'),name);manifest=ent/'manifest.json'
+  if not manifest.is_file():return
+  items=json.loads(manifest.read_text('utf8'))
+  if not isinstance(items,list) or len(items)>5000:raise ValueError('manifesto inválido')
+  candidates=[]
+  for x in items:
+   if not isinstance(x,dict) or x.get('autorizado') is not True or not all(x.get(k) for k in ['arquivo','pagina','autor','licenca','permissao']):continue
+   f=ent/Path(x['arquivo']).name
+   if not f.is_file() or f.is_symlink() or not f.resolve().is_relative_to(ent.resolve()) or f.stat().st_size>MAX_IMAGE:continue
+   try:m=image_meta(f.read_bytes());candidates.append((m['largura']*m['altura'],f,x))
+   except (ValueError,OSError):continue
+  for _,f,x in sorted(candidates,key=lambda q:q[0],reverse=True):
+   if sum(a['site']==name for a in records)>=goal:break
+   self._boundary(name+' importação '+f.name)
+   try:res=save_image(self.base,name,f.read_bytes(),{k:x[k] for k in ('pagina','autor','licenca','permissao','titulo','descricao','css','licenca_url') if k in x},records);q['row']['duplicadas']+=res['estado']=='duplicada';self._sync_row(q,records);self._boundary(name+' importação verificada',saved=res['estado']=='salva')
+   except (ValueError,OSError):continue
