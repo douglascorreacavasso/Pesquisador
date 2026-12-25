@@ -20,6 +20,7 @@
   </div>
 </header>
 <nav class="abas vidro" id="abas">
+  <button data-aba="design">▤ Referências de design</button>
   <button data-aba="painel" data-dica="Painel|Números gerais: pesquisas, achados, fontes, downloads e o que o programa já aprendeu.">📊 Painel</button>
   <button data-aba="pesquisar" data-dica="Nova pesquisa|Monta a pesquisa: o que procurar, tipos (texto, foto, vídeo, programa, produto), fontes e profundidade.">🔎 Pesquisar</button>
   <button data-aba="resultados" data-dica="Resultados|Os achados da pesquisa aberta, com fonte, licença, duplicados juntados, foto do site e download.">📑 Resultados</button>
@@ -32,6 +33,8 @@
   <button data-aba="ajuda" data-dica="Ajuda e manual|Como usar, o manual e o que o programa NÃO faz.">📘 Ajuda</button>
 </nav>
 <main id="conteudo">
+<section class="aba" id="aba-design"><div class="vidro caixa design-panel"><h2>Pesquisa de referências de design</h2><p>Cole texto completo, listas de sites, nichos e instruções. A meta é por fonte; o acervo preserva bytes originais, autor, licença, dimensões, origem e evidência de vidro. Fontes sem autorização de extração recebem links e pendência, não raspagem.</p><label for="design-command">Comando completo</label><textarea id="design-command" rows="9" placeholder="Cole uma lista de sites e o que deseja encontrar..."></textarea><div class="design-controls"><label>Meta por site <input type="number" id="design-goal" min="1" max="500" value="500"></label><button class="bt" id="design-plan">Interpretar comando</button><button class="bt forte" id="design-start">Iniciar coleta</button></div><div class="design-controls design-playback"><button class="bt forte" id="design-resume">▶ Play / Continuar</button><button class="bt" id="design-pause">Ⅱ Pausar</button><button class="bt" id="design-restart">↻ Recomeçar rodada</button><label>Ponto de parada <select id="design-break"><option value="nenhum">Nenhum</option><option value="fonte">Após cada fonte</option><option value="imagens">A cada N imagens</option></select></label><label>N <input id="design-interval" type="number" min="1" max="500" value="10"></label><button class="bt" id="design-break-save">Aplicar</button></div><p id="design-root">Destino: E:\PESQUISADOR - REFERENCIAS DESIGN</p><div class="design-status" id="design-status" role="status" aria-live="polite">Aguardando comando</div><progress id="design-progress" max="1" value="0"></progress><div id="design-sites" class="design-sites"></div></div></section>
+
   <!-- PAINEL -->
   <section class="aba" id="aba-painel">
     <div class="cards" id="cards-painel"></div>

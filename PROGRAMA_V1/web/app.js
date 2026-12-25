@@ -28,7 +28,7 @@ function abrirAba(nome) {
   $$('#abas button').forEach(b => b.classList.toggle('ativa', b.dataset.aba === nome));
   $$('.aba').forEach(s => s.classList.toggle('ativa', s.id === 'aba-' + nome));
   const f = { painel: carregarPainel, pesquisar: prepararPesquisa, resultados: carregarResultados, videos: carregarVideos, downloads: carregarDownloads,
-    fontes: carregarFontes, duplicados: carregarDuplicados, exemplos: carregarExemplos, config: carregarConfig }[nome];
+    fontes: carregarFontes, duplicados: carregarDuplicados, exemplos: carregarExemplos, config: carregarConfig, design: atualizarDesign }[nome];
   if (f) tentar(f);
 }
 $$('#abas button').forEach(b => b.onclick = () => abrirAba(b.dataset.aba));
@@ -511,4 +511,16 @@ Padrao.iniciar({
   aoEntrarAula: () => { recarregarTudo(); }, aoSairAula: () => { recarregarTudo(); aviso('De volta aos seus dados reais.', 'ok'); },
 });
 api('config').then(r => { E.cfg = r.config; }).catch(() => { });
-abrirAba('painel');
+function mostrarDesign(r, plano=false){
+ const rows=r.sites||[];$('#design-root').textContent='Destino: '+(r.pasta||r.destino||'E:\\PESQUISADOR - REFERENCIAS DESIGN');
+ const state=plano?'Plano interpretado':r.estado==='processando'?'Processando: '+r.atual:r.estado==='pausando'?'Pausando no próximo ponto seguro':r.estado==='pausado'?'Pausado no checkpoint: '+r.checkpoint:r.estado==='aguardando_limite'?'Aguardando limite — retoma em '+Math.max(0,Math.ceil((r.retomar_apos-Date.now()/1000)/60))+' min. Checkpoint: '+r.checkpoint:r.estado==='concluido_com_limites'?'Rodada encerrada com limites de acesso':r.estado==='concluido'?'Meta concluída':r.estado==='erro'?'Erro: '+r.atual:'Aguardando comando';
+ const st=$('#design-status');st.textContent=state;st.classList.toggle('running',r.estado==='processando');const n=rows.filter(x=>!['fila','processando',undefined].includes(x.estado)).length;$('#design-progress').max=Math.max(1,rows.length);$('#design-progress').value=n;$('#design-pause').disabled=!['processando','aguardando_limite','pausando'].includes(r.estado);$('#design-resume').disabled=r.estado==='processando';$('#design-restart').disabled=['processando','aguardando_limite','pausando','pausado'].includes(r.estado);
+ const area=$('#design-sites');area.replaceChildren();for(const row of rows){let card=document.createElement('article');card.className='vidro caixa design-site';let t=document.createElement('h3');t.textContent=row.site+' — '+(row.estado||row.modo);let v=document.createElement('p');v.textContent=row.categoria+' | '+(row.imagens||0)+' / '+r.meta_por_site+' imagens · '+(row.links||0)+' links · '+(row.vidro||0)+' indícios de vidro · '+(row.duplicadas||0)+' duplicadas';let a=document.createElement('a');a.href=row.politica;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Política/origem';let m=document.createElement('p');m.textContent=row.motivo+(row.rede?' | Rede: '+(row.rede.decisao||'')+' '+(row.rede.detalhe||''):'');card.append(t,v,m,a);area.append(card)}
+}
+async function atualizarDesign(){let r=await api('design_status');if(r.comando&&!$('#design-command').value)$('#design-command').value=r.comando;mostrarDesign(r)}
+$('#design-plan').onclick=()=>tentar(async()=>{let r=await api('design_plan',{comando:$('#design-command').value,meta_por_site:Number($('#design-goal').value)});mostrarDesign(r,true)});
+$('#design-start').onclick=()=>tentar(async()=>{let r=await api('design_start',{comando:$('#design-command').value,meta_por_site:Number($('#design-goal').value),ponto:$('#design-break').value,intervalo:Number($('#design-interval').value)});mostrarDesign(r)});
+for(const [id,action] of [['design-resume','design_resume'],['design-pause','design_pause'],['design-restart','design_restart']])$('#'+id).onclick=()=>tentar(async()=>mostrarDesign(await api(action)));$('#design-break-save').onclick=()=>tentar(async()=>mostrarDesign(await api('design_break',{ponto:$('#design-break').value,intervalo:Number($('#design-interval').value)})));
+setInterval(()=>{if(E.aba==='design')atualizarDesign().catch(()=>{})},800);
+abrirAba(location.search.includes('design=1')?'design':'painel');
+

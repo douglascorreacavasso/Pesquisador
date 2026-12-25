@@ -50,6 +50,7 @@ from pq import checkpoints as CP  # noqa: E402
 from pq import rapida as PR  # noqa: E402
 from pq import recuperacao as RC  # noqa: E402
 from pq import cobertura as CO  # noqa: E402
+from pq.referencias_design import Colecao,parse as parse_design  # noqa: E402
 
 PORTA = int(os.environ.get('PQ_PORTA', '47910'))
 VERSAO = '4.0'
@@ -77,6 +78,7 @@ class Pesquisador(Programa):
         self.vagas_pesquisa = VagasPesquisa()
         self.tor = None
         self._semear_aula()
+        self.colecao_design = Colecao()
 
     # ------------------------------------------------------------------ servidor: fotos e imagens da aula
     def criar_servidor(self):
@@ -152,6 +154,29 @@ class Pesquisador(Programa):
         if not f:
             raise ValueError('ação desconhecida: ' + acao)
         return f(d)
+
+    def a_design_plan(self,d):
+        return parse_design(d.get('comando',''),d.get('meta_por_site'))
+
+    def a_design_start(self,d):
+        if d.get('aula'):raise ValueError('Coleção real não é executada no modo aula.')
+        return self.colecao_design.start(d.get('comando',''),d.get('meta_por_site'),d.get('ponto','nenhum'),d.get('intervalo',10))
+
+    def a_design_status(self,d):
+        return self.colecao_design.status()
+    def a_design_pause(self,d):
+        if d.get('aula'):raise ValueError('Modo aula não altera a fila real.')
+        return self.colecao_design.pause()
+    def a_design_resume(self,d):
+        if d.get('aula'):raise ValueError('Modo aula não altera a fila real.')
+        return self.colecao_design.resume()
+    def a_design_restart(self,d):
+        if d.get('aula'):raise ValueError('Modo aula não altera a fila real.')
+        return self.colecao_design.restart()
+    def a_design_break(self,d):
+        if d.get('aula'):raise ValueError('Modo aula não altera a fila real.')
+        return self.colecao_design.set_breakpoint(d.get('ponto','nenhum'),d.get('intervalo',10))
+
 
     # ---- painel e recentes
     def a_painel(self, d):
