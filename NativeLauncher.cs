@@ -1,8 +1,9 @@
 using System; using System.IO; using System.Diagnostics; using System.Windows.Forms;
 class NativeLauncher {
+ [System.Runtime.InteropServices.DllImport("shell32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)] static extern int SetCurrentProcessExplicitAppUserModelID(string appID);
  [STAThread] static int Main(string[] args) {try {
  if(args.Length>1 || (args.Length==1 && args[0]!="--self-test"))return 2;
- bool test=args.Length==1;string root=AppDomain.CurrentDomain.BaseDirectory;
+ bool test=args.Length==1;if(!test)SetCurrentProcessExplicitAppUserModelID("Pesquisador.Studio");string root=AppDomain.CurrentDomain.BaseDirectory;
  string pythonDir=Environment.GetEnvironmentVariable("PQ_PYTHON_DIR") ?? Path.Combine(root,".venv","Scripts");
  string py=Path.Combine(pythonDir,test?"python.exe":"pythonw.exe");
  string script=Path.Combine(root,"pesquisador_desktop.py");
