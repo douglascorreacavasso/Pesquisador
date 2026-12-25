@@ -274,7 +274,7 @@
     cfg = Object.assign({ id: 'programa', nome: 'Programa' }, c);
     injetarCss(); ligarDicas();
     if (!c.semSplash) await splash();
-    if (c.semInicio) { await tutorial(false); return; }
+    if (c.semInicio) { if(!c.semTutorial) await tutorial(false); return; }
     await montarInicio();
     if (!ler(chave('tutorial_visto'), false) && cfg.tour && window.Tour) { esconderInicio(); await tutorial(false); await montarInicio(); }
   }
