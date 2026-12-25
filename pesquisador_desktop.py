@@ -22,6 +22,10 @@ try:
  catalogo=base/'CATALOGO-IMAGENS.json'
  if catalogo.is_file():app.colecao_design.state['triagem']=export_reviewed(base,json.loads(catalogo.read_text(encoding='utf8')))
 except (OSError,ValueError):pass
+import ctypes
+APP_ID="Pesquisador.Studio"
+if ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)!=0:
+ raise RuntimeError("Falha ao registrar identidade de janela do Pesquisador")
 import webview
 class Janela:
  def minimizar(self): w.minimize();return True
@@ -58,6 +62,39 @@ def moldura(sender=None,args=None):
   g.AddLine(a, r,a,b);g.AddLine(a,b,0,b);g.AddLine(0,b,0,r);g.CloseFigure()
   n.Region=Region(g);g.Dispose()
  if old is not None:old.Dispose()
+_pq_icon=None
+def instalar_icone():
+ from System import Action,IntPtr
+ from System.Drawing import Icon
+ from System.Drawing.Imaging import ImageFormat
+ import ctypes
+ n=w.native
+ def configure_icon():
+  global _pq_icon
+  if _pq_icon is None:_pq_icon=Icon(str(R/'Pesquisador.ico'))
+  n.Icon=_pq_icon
+  n.ShowIcon=True
+  n.ShowInTaskbar=True
+  if os.environ.get('PQ_ICON_QA')=='1':
+   try:
+    from hashlib import sha256
+    user32=ctypes.windll.user32
+    user32.SendMessageW.argtypes=[ctypes.c_void_p,ctypes.c_uint,ctypes.c_size_t,ctypes.c_ssize_t]
+    user32.SendMessageW.restype=ctypes.c_ssize_t
+    hwnd=int(n.Handle.ToInt64())
+    # Windows returns the actual icon assigned to the window, not a screenshot.
+    handles={k:int(user32.SendMessageW(hwnd,0x007F,i,0)) for k,i in [('small',0),('big',1),('small2',2)]}
+    if not handles['big']:raise RuntimeError('WM_GETICON ICON_BIG missing')
+    live=Icon.FromHandle(IntPtr(handles['big'])).ToBitmap()
+    icon_path=R/'Pesquisador-window-icon.png';live.Save(str(icon_path),ImageFormat.Png);live.Dispose()
+    val=ctypes.c_wchar_p()
+    result=ctypes.windll.shell32.GetCurrentProcessExplicitAppUserModelID(ctypes.byref(val))
+    appid=val.value if result==0 else None
+    if result==0:ctypes.windll.ole32.CoTaskMemFree(val)
+    proof={'app_id':appid,'window_title':str(n.Text),'show_in_taskbar':bool(n.ShowInTaskbar),'show_icon':bool(n.ShowIcon),'handles':{k:bool(v) for k,v in handles.items()},'ico_sha256':sha256((R/'Pesquisador.ico').read_bytes()).hexdigest(),'live_png_sha256':sha256(icon_path.read_bytes()).hexdigest()}
+    (R/'icon-native-proof.json').write_text(json.dumps(proof,ensure_ascii=False,indent=2),encoding='utf8')
+   except Exception as e:(R/'icon-native-error.txt').write_text(str(e),encoding='utf8')
+ n.BeginInvoke(Action(configure_icon))
 def decoracao():
  from System import Action
  n=w.native
@@ -67,6 +104,7 @@ def decoracao():
  n.BeginInvoke(Action(configure))
 w=webview.create_window('Pesquisador',f'http://127.0.0.1:{port}/?design=1',width=1280,height=850,min_size=(1024,720),frameless=True,easy_drag=False,background_color='#1b2530',js_api=Janela(),resizable=True)
 w.events.loaded+=decoracao
+w.events.loaded+=instalar_icone
 def prova_janela():
  import time
  from PIL import ImageGrab
