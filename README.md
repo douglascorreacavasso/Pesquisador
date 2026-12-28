@@ -15,3 +15,6 @@ Pesquisa local em profundidade de textos, referências, imagens, vídeos, progra
 ## English
 
 Local deep research for text, references, images, videos, software and products, with provenance, deduplication, history, dossiers and quarantine. This is a development version, not a certified release. The current Windows launcher requires a separate shared runtime. No compiled release has been confirmed. See the [technical status](documentos/MANUAL_E_HISTORICO.md) and [project page](index.html). Author: Douglas Corrêa Cavasso.
+
+## V4.0.1-cain-r24 candidata (offline)
+[Plano de revisao, provas e limites](documentos/CAIN-R24-COBERTURA.md).

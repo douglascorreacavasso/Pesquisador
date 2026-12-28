@@ -15,6 +15,15 @@ import time
 import uuid
 from urllib.parse import quote, urlsplit
 
+if __name__ == '__main__' and len(sys.argv)==3 and sys.argv[1]=='--autoteste-cain':
+    import json
+    from pq import cain_research as CAIN
+    res={'decisao':'ok','achados':[{'tipo':'texto','url':'https://example.test/doc','leituras':[]}]}
+    r=CAIN.preparar(res,['texto'])
+    if r.get('estado')!='planos_de_revisao_propostos':raise SystemExit(1)
+    with open(sys.argv[2],'x',encoding='utf-8') as f:json.dump(r,f,ensure_ascii=False)
+    raise SystemExit(0)
+
 AQUI = os.path.dirname(os.path.abspath(__file__))
 NUCLEO = os.environ.get('PESQUISADOR_NUCLEO_DIR') or os.path.abspath(os.path.join(AQUI, '..', '..', '_COMUM', '_NUCLEO_ROBOS'))
 V3 = os.path.abspath(os.path.join(AQUI, '..', 'V3_AMPLIACAO'))
@@ -52,7 +61,7 @@ from pq import recuperacao as RC  # noqa: E402
 from pq import cobertura as CO  # noqa: E402
 
 PORTA = int(os.environ.get('PQ_PORTA', '47910'))
-VERSAO = '4.0'
+VERSAO = '4.0.1-cain-r24'
 FONTES_PADRAO = ['wikipedia_pt', 'internet_archive_texto', 'github', 'commons', 'openverse', 'internet_archive_video', 'commons_video', 'crossref',
                  'openalex', 'hacker_news', 'stackoverflow', 'gdelt_noticias', 'npm', 'gitlab', 'huggingface']
 CFG_PADRAO = {'rodadas': 2, 'max_paginas': 20, 'max_segundos': 240, 'teto_download_mb': 60, 'miniaturas_web': True, 'rota_padrao': 'direta',
@@ -396,6 +405,11 @@ class Pesquisador(Programa):
     def _guardar(self, bd, alvo, quero, fontes, res, aula=False, avisar=None, sessao=None):
         rel = res.get('relatorio') or {}
         ach = res.get('achados') or []
+        from pq import cain_research as CAIN
+        cain_db = os.path.join(self.dados, 'cain24-revisao.sqlite') if not aula else None
+        plano=CAIN.preparar(res,quero,cain_db)
+        if plano is not None:
+            rel=dict(rel);rel['cain_plano']=plano;res['relatorio']=rel
         with bd.transacao():
             pid = bd.inserir('pesquisas', {'alvo': alvo, 'quando': agora(), 'quero': list(quero), 'fontes': list(fontes), 'segundos': rel.get('segundos', 0),
                                            'total': len(ach), 'parou_por': rel.get('parou_por', ''), 'relatorio': rel, 'estado': res.get('decisao', 'ok')})
@@ -427,6 +441,10 @@ class Pesquisador(Programa):
             if sessao is not None:
                 SS.concluir(bd, sessao, pid)
         if not aula:
+            try:
+                CAIN.registrar(cain_db,plano,sessao or pid)
+            except Exception:
+                if avisar:avisar('Plano CAIN preservado; memoria separada indisponivel.')
             registrar_aprendizado(self.aprender, alvo, rel.get('dominios') or {}, avisar)
         return pid
 
@@ -740,7 +758,7 @@ class Pesquisador(Programa):
                                            agora, buscar, guardar, aula=aula)
             rel = res.get('relatorio') or {}
             return {'pesquisa_id': pid, 'avisos': avisos, 'achados': res.get('achados', [])[:limite_resposta],
-                    'resumo': {k: rel.get(k) for k in ('segundos', 'paginas_lidas', 'achados_por_tipo', 'duplicadas_juntadas', 'parou_por', 'por_fonte')}}
+                    'resumo': {k: rel.get(k) for k in ('segundos', 'paginas_lidas', 'achados_por_tipo', 'duplicadas_juntadas', 'parou_por', 'por_fonte', 'cain_plano')}}
 
     # ---- aula: dados fictícios
     def _semear_aula(self):
