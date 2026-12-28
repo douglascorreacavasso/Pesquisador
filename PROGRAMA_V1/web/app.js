@@ -211,6 +211,10 @@ async function carregarResultados() {
   }
   const cobertura = p.cobertura_documental || {};
   $('#r-resumo').insertAdjacentHTML('beforeend', Object.entries(cobertura).map(([k,v])=>'<span>'+esc(ROTULOS_COBERTURA[k] || k)+': '+Number(v)+'</span>').join(''));
+  const cain = rel.cain_plano;
+  if (cain && Array.isArray(cain.planos)) {
+    $('#r-resumo').insertAdjacentHTML('beforeend','<span>'+esc('CAIN - plano local, nao executado: '+cain.estado)+'</span>'+cain.planos.map(a=>'<span>'+esc(a.categoria+': '+a.passos.join(' | '))+'</span>').join(''));
+  }
   desenharAchados();
 }
 const ROTULOS_COBERTURA = {completa:'Leitura integral com hash registrado', truncada:'Leitura truncada com hash registrado', sem_hash:'Registro direto sem corpo verificável', sem_leitura:'Sem leitura direta registrada'};

@@ -19,3 +19,5 @@
 *.docx binary
 *.xlsx binary
 # --- fim do bloco ---
+
+PROGRAMA_V1/pq/cain24/** -text
